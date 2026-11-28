@@ -188,6 +188,19 @@ Other fixed decisions (from the deliverables, not gaps):
 - **Agreed by:** Ismail (2026-11-29)
 - **Resolution:** waiting for Sufiyan's signature (a GitHub comment on the PR is best). Until then UC05 stays offline
   (G12), and the Apollo code from I-002 is untouched.
+- **Follow-up (2026-11-29, Ismail):** Sufiyan approved I-004 and I-005 and told Ismail so. Recorded by Ismail, same
+  practice as I-002/I-003; GitHub confirmation on the implementation PR to follow. **Agreed by:** Ismail
+  (2026-11-29), Sufiyan (2026-11-29 - approval given to Ismail, recorded by Ismail; GitHub confirmation to follow).
+  Status → AGREED. Implemented on `bl/hunter-lead-source` (see the resolution line added there).
+- **Resolution (2026-11-29, Ismail):** implemented on `bl/hunter-lead-source`. New `HunterLeadSource`;
+  `LeadIngestionController` gains `hunterApiKey` and picks the source at SD05 step 4 (Apollo key → Apollo, only
+  Hunter key → Hunter, none → offline); `AppContext`, `application.properties`, `local.properties.example`
+  (`hunter.apiKey=`); `scripts/d5-contract.txt`; `HunterLeadSourceTest` (5 tests, fake Hunter);
+  `LeadIngestionControllerTest` constructor; `docs/DESIGN_TRACEABILITY.md` and `docs/DEMO_NOTES_ISMAIL.md` 1.2a.
+  Domain Search uses `limit=1` (not 2 as proposed): duplicates are by email domain (G11), so a second person per
+  company would only be a duplicate and waste a credit; 10 companies instead → still at most 10 credits per run.
+  Conformance, architecture and `mvn verify` (79 tests) pass. Live run with the real Hunter API: 10 valid leads.
+  **Still to do (S-9, by hand):** redraw D5 Fig. 3 and SD05 as described above. Status → DONE.
 
 ### I-005 · OWNERSHIP-EXCEPTION · Status: OPEN
 - **Date:** 2026-11-29
@@ -203,6 +216,77 @@ Other fixed decisions (from the deliverables, not gaps):
 - **Diagram impact:** as I-004.
 - **Agreed by:** Ismail (2026-11-29)
 - **Resolution:** waiting for Sufiyan.
+- **Follow-up (2026-11-29, Ismail):** **Agreed by:** Ismail (2026-11-29), Sufiyan (2026-11-29 - approval given to
+  Ismail, recorded by Ismail; GitHub confirmation to follow). Status → AGREED.
+
+### I-006 · DESIGN-DEVIATION · Status: OPEN (for Sufiyan: owner of `integration/llm/**`, `app/AppContext`)
+- **Date:** 2026-11-29
+- **Raised by:** Ismail
+- **Files:** new src/main/java/com/blms/integration/llm/GeminiLlmClient.java; AppContext.java;
+  src/main/resources/application.properties and config/local.properties.example (`gemini.apiKey=`, `gemini.models=`);
+  shared: scripts/d5-contract.txt, docs/DESIGN_TRACEABILITY.md (UC09 row); tests (see I-007).
+- **Problem:** UC09 live needs an OpenAI key with paid credit (at least USD 5). We want to present UC09 live with a
+  free Google Gemini API key. Free-tier limits are small and are counted **per model per project** (Gemini docs,
+  rate-limits page, read 2026-11-29: "Limits vary depending on the specific model"). One model alone can run out
+  during a demo batch (429).
+- **Proposal:**
+  1. New **`GeminiLlmClient implements LLMClient`**, a GoF Adapter like `OpenAiLlmClient`. Fields: `apiKey` and
+     `models` (ordered list). One public `complete(prompt)`, same contract: returns "subject\n\nbody", and a
+     failure is an `IntegrationException`. It calls Gemini's OpenAI-compatible endpoint
+     `POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions` (`Authorization: Bearer`),
+     so the request and response shape is the same as `OpenAiLlmClient`'s.
+  2. **Model routing (private, inside the adapter):** try the models in order. On 429 (quota), 503 (overloaded) or
+     404 (model retired), move to the next model; remember the last model that worked and start there next time.
+     Only when every model fails does `complete` throw (UC09 extension "report failures at the end", unchanged).
+     The default order comes from `gemini.models`, for example
+     `gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.6-flash,gemini-3.8-flash`. It is checked against the
+     key's own model list (`GET /v1beta/openai/models`, free) before the demo, and it can be changed in config
+     without code changes.
+  3. `AppContext` (composition root) picks the client for `DraftGenerationService`: `llm.apiKey` set →
+     `OpenAiLlmClient`; otherwise `gemini.apiKey` set → `GeminiLlmClient`; otherwise `OpenAiLlmClient` in offline
+     mode (G12 template, unchanged). `DraftGenerationService`, `OutreachController` and SD09 see only `LLMClient`.
+  4. `scripts/d5-contract.txt`: add `integration.llm.GeminiLlmClient [implements LLMClient] : complete` and its
+     fields `apiKey models`.
+- **Why this design:** D5 already says "Protected Variations: interfaces wrap ... the LLM vendor (LLMClient)".
+  This adds a second vendor without touching any caller, the same as I-004 did for `LeadSource`.
+- **Diagram impact (redraw by hand, S-9):**
+  - **D5 Fig. 3:** add `GeminiLlmClient` (`- apiKey : String`, `- models : List<String>`, `+ complete(prompt)`)
+    realizing `LLMClient`.
+  - **SD09:** label the external lifeline "LLM API (OpenAI / Gemini)", and add a note at steps 10-11 that the
+    adapter may retry on the next model.
+  - D2 / D3 / D4: none (D3 UC09 already says "LLM API").
+- **Agreed by:** Ismail (2026-11-29)
+- **Resolution:** waiting for Sufiyan.
+- **Follow-up (2026-11-29, Ismail):** Sufiyan approved I-006 and I-007 and told Ismail so. Recorded by Ismail, same
+  practice as I-002..I-005; GitHub confirmation on the PR to follow. **Agreed by:** Ismail (2026-11-29), Sufiyan
+  (2026-11-29 - approval given to Ismail, recorded by Ismail; GitHub confirmation to follow). Status → AGREED.
+- **Resolution (2026-11-29, Ismail):** implemented on `bl/hunter-lead-source`. New `GeminiLlmClient` (fields
+  `apiKey`, `models`, plus `endpoint` for tests and `current` = index of the last model that worked, both listed in
+  `d5-contract.txt` as I-006 extras). It routes past 429 / 5xx / 404 / a 400 that names the model; 401/403 stops at
+  once. `AppContext.llmClient(cfg)` picks the vendor (OpenAI key → OpenAI, only Gemini key → Gemini, none → offline
+  template). `application.properties` / `local.properties.example`: `gemini.apiKey=`, `gemini.models=`.
+  `GeminiLlmClientTest` (6 tests, fake Gemini). Conformance, architecture and `mvn verify` (85 tests) pass.
+  **Live test (2026-11-29):** the key sees 26 models. The flash-lite models answer in about 1-2 s, but the bigger
+  flash models took 70-90 s, so a timeout now also routes to the next model (field `timeout`, 40 s), and the default
+  order is `gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-2.5-flash-lite, gemini-3.6-flash, gemini-3.7-flash,
+  gemini-3.8-flash`. A real UC09 prompt returned a complete email in 2 s. 86 tests pass.
+  **Still to do (S-9, by hand):** redraw D5 Fig. 3 and SD09. Status → DONE (code).
+
+### I-007 · OWNERSHIP-EXCEPTION · Status: OPEN
+- **Date:** 2026-11-29
+- **Raised by:** Ismail
+- **Files (Sufiyan's):** integration/llm/GeminiLlmClient.java (new), app/AppContext.java,
+  src/main/resources/application.properties, config/local.properties.example,
+  src/test/java/com/blms/integration/llm/GeminiLlmClientTest.java (new, against a local fake Gemini server);
+  shared: scripts/d5-contract.txt, docs/DESIGN_TRACEABILITY.md.
+- **Problem:** I-006 must be in before the presentation, and the files are Sufiyan's.
+- **Proposal:** Ismail edits exactly these files for I-006 on `bl/hunter-lead-source` (same PR as I-004), and
+  Sufiyan reviews. All three checks must pass.
+- **Diagram impact:** as I-006.
+- **Agreed by:** Ismail (2026-11-29)
+- **Resolution:** waiting for Sufiyan.
+- **Follow-up (2026-11-29, Ismail):** **Agreed by:** Ismail (2026-11-29), Sufiyan (2026-11-29 - approval given to
+  Ismail, recorded by Ismail; GitHub confirmation to follow). Status → AGREED.
 
 ---
 

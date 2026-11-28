@@ -159,6 +159,7 @@ public class LeadsViewController {
         archivedCol.setPrefWidth(75);
 
         leadsTable.getColumns().setAll(companyCol, contactCol, emailCol, phoneCol, industryCol, statusCol, createdCol, archivedCol);
+        leadsTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);   // all columns fit, Status always visible
 
         // Row factory: double click to open detail + .row-archived style for archived rows
         leadsTable.setRowFactory(tv -> {

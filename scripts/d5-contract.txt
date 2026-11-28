@@ -34,8 +34,10 @@ service.OutreachDispatcher [class] : dispatch
 integration.source.LeadSource [interface] : fetchLeads
 integration.source.CsvLeadSource [implements LeadSource] : readHeaders, setColumnMap, fetchLeads
 integration.source.B2BApiLeadSource [implements LeadSource] : fetchLeads
+integration.source.HunterLeadSource [implements LeadSource] : fetchLeads   # I-004 (signed) - redraw D5 Fig. 3 + SD05
 integration.llm.LLMClient [interface] : complete
 integration.llm.OpenAiLlmClient [implements LLMClient] : complete
+integration.llm.GeminiLlmClient [implements LLMClient] : complete   # I-006 (signed) - redraw D5 Fig. 3 + SD09
 integration.mail.EmailSender [interface] : send, !gap:G3 configure
 integration.mail.JakartaMailSender [implements EmailSender] : send, !gap:G3 configure
 integration.export.Exporter [interface] : format, write
@@ -90,7 +92,7 @@ domain.state.ClosedLostState [extends PipelineState] : getStatus, canMoveTo
 =fields controller.LoginController : session hasher users
 =fields controller.LeadController : session currentFilter leads metrics workspace
 =fields controller.WorkspaceController : workspace repo encryptor
-=fields controller.LeadIngestionController : runner workspace importer | workspaces(G4) b2bApiKey(G8) csvSource(G8) lastImportSummary(G1)
+=fields controller.LeadIngestionController : runner workspace importer | workspaces(G4) b2bApiKey(G8) hunterApiKey(I-004) csvSource(G8) lastImportSummary(G1)
 =fields controller.OutreachController : runner workspace generator dispatcher drafts leads | encryptor(G2) lastResultCount(G1) lastFailureCount(G1)
 =fields controller.ExportController : pendingRows leads exporter
 =fields service.LeadImportService : leads | session(G5)
@@ -98,6 +100,8 @@ domain.state.ClosedLostState [extends PipelineState] : getStatus, canMoveTo
 =fields service.OutreachDispatcher : sender
 =fields integration.source.CsvLeadSource : file columnMap
 =fields integration.source.B2BApiLeadSource : apiKey endpoint icp
+=fields integration.source.HunterLeadSource : apiKey endpoint icp
 =fields integration.llm.OpenAiLlmClient : apiKey
+=fields integration.llm.GeminiLlmClient : apiKey models | endpoint(I-006) timeout(I-006) current(I-006)
 =fields integration.mail.JakartaMailSender : smtp
 =fields persistence.JdbcRepository : connection

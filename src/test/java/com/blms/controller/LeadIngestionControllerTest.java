@@ -87,7 +87,7 @@ class LeadIngestionControllerTest {
         workspaces = new FakeWorkspaceRepository();
         Session session = new Session(TestData.rep());
         controller = new LeadIngestionController(runner, workspace, new LeadImportService(leads, () -> session),
-                workspaces, "");
+                workspaces, "", "");
     }
 
     @AfterEach

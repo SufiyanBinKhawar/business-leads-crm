@@ -17,24 +17,24 @@
     <VBox styleClass="card" spacing="14">
         <!-- Filter Bar -->
         <HBox spacing="10" alignment="CENTER_LEFT">
-            <TextField fx:id="searchField" promptText="Search keyword / name..." HBox.hgrow="ALWAYS" onAction="#onApplyFilter"/>
-            <TextField fx:id="industryFilter" promptText="Industry" prefWidth="150" onAction="#onApplyFilter"/>
-            <ComboBox fx:id="statusFilter" prefWidth="140"/>
-            <CheckBox fx:id="showArchivedCheck" text="Show archived" onAction="#onApplyFilter"/>
-            <Button fx:id="applyFilterButton" text="Apply" onAction="#onApplyFilter" styleClass="primary-button"/>
-            <Button fx:id="clearFilterButton" text="Clear" onAction="#onClearFilter"/>
-            <ProgressIndicator fx:id="loadingIndicator" visible="false" prefWidth="20" prefHeight="20"/>
+            <TextField fx:id="searchField" promptText="Search keyword / name..." HBox.hgrow="ALWAYS" minWidth="140" onAction="#onApplyFilter"/>
+            <TextField fx:id="industryFilter" promptText="Industry" prefWidth="130" minWidth="100" onAction="#onApplyFilter"/>
+            <ComboBox fx:id="statusFilter" prefWidth="140" minWidth="120"/>
+            <CheckBox fx:id="showArchivedCheck" text="Show archived" minWidth="-Infinity" onAction="#onApplyFilter"/>
+            <Button fx:id="applyFilterButton" text="Apply" minWidth="-Infinity" onAction="#onApplyFilter" styleClass="primary-button"/>
+            <Button fx:id="clearFilterButton" text="Clear" minWidth="-Infinity" onAction="#onClearFilter"/>
+            <ProgressIndicator fx:id="loadingIndicator" visible="false" managed="${loadingIndicator.visible}" prefWidth="20" prefHeight="20"/>
         </HBox>
 
         <Separator/>
 
         <!-- Action Toolbar -->
         <HBox spacing="10" alignment="CENTER_LEFT">
-            <Button fx:id="addLeadButton" text="Add Lead" onAction="#onAddLead" styleClass="primary-button"/>
-            <Button fx:id="editLeadButton" text="Edit Lead" onAction="#onEditLead"/>
+            <Button fx:id="addLeadButton" text="Add Lead" minWidth="-Infinity" onAction="#onAddLead" styleClass="primary-button"/>
+            <Button fx:id="editLeadButton" text="Edit Lead" minWidth="-Infinity" onAction="#onEditLead"/>
             <Separator orientation="VERTICAL"/>
-            <Button fx:id="generateDraftsButton" text="Generate Drafts" onAction="#onGenerateDrafts"/>
-            <Button fx:id="sendEmailsButton" text="Send Emails" onAction="#onSendEmails"/>
+            <Button fx:id="generateDraftsButton" text="Generate Drafts" minWidth="-Infinity" onAction="#onGenerateDrafts"/>
+            <Button fx:id="sendEmailsButton" text="Send Emails" minWidth="-Infinity" onAction="#onSendEmails"/>
             <Region HBox.hgrow="ALWAYS"/>
             <Label fx:id="selectionCountLabel" styleClass="hint"/>
         </HBox>
