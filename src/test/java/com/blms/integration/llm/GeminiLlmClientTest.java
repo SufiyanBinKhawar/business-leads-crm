@@ -43,12 +43,21 @@ class GeminiLlmClientTest {
             modelsCalled.add(model);
             auth.set(ex.getRequestHeaders().getFirst("Authorization"));
             int status = statusByModel.getOrDefault(model, 404);
+            if (status == 999) {                                    // "slow" model: answers after the timeout
+                try {
+                    Thread.sleep(1500);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                status = 200;
+            }
             byte[] out = (status == 200 ? OK : errorBody).getBytes(StandardCharsets.UTF_8);
             ex.sendResponseHeaders(status, out.length);
             try (OutputStream os = ex.getResponseBody()) {
                 os.write(out);
             }
         });
+        server.setExecutor(java.util.concurrent.Executors.newCachedThreadPool());   // a slow answer must not block
         server.start();
         return "http://127.0.0.1:" + server.getAddress().getPort() + PATH;
     }
@@ -95,6 +104,14 @@ class GeminiLlmClientTest {
     }
 
     @Test
+    void aModelThatIsTooSlowIsSkippedLikeABusyOne() throws IOException {
+        String url = serve(Map.of("slow", 999, "fast", 200), "{}");
+        GeminiLlmClient llm = new GeminiLlmClient("key", "slow,fast", url, java.time.Duration.ofMillis(300));
+        assertEquals("Subject line\n\nHello there", llm.complete("p"));
+        assertEquals(List.of("slow", "fast"), modelsCalled);
+    }
+
+    @Test
     void everyModelOutOfQuotaIsOneFailureNamingTheModels() throws IOException {
         String url = serve(Map.of("a", 429, "b", 429), "{}");
         IntegrationException e = assertThrows(IntegrationException.class,
@@ -136,8 +153,8 @@ class GeminiLlmClientTest {
                 () -> new GeminiLlmClient("key", "a", "http://127.0.0.1:" + closedPort + PATH).complete("p"));
         assertTrue(e.getMessage().contains("cannot reach"));
         assertThrows(IntegrationException.class, () -> new GeminiLlmClient(" ", "a").complete("p"));
-        assertEquals(List.of("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash"),
-                new GeminiLlmClient("key", "").getModels());
+        assertEquals(List.of("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite",
+                "gemini-3.6-flash", "gemini-3.7-flash", "gemini-3.8-flash"), new GeminiLlmClient("key", "").getModels());
         assertEquals(List.of("x", "y"), new GeminiLlmClient("key", " models/x , y, x ").getModels());
     }
 }

@@ -102,6 +102,6 @@ domain.state.ClosedLostState [extends PipelineState] : getStatus, canMoveTo
 =fields integration.source.B2BApiLeadSource : apiKey endpoint icp
 =fields integration.source.HunterLeadSource : apiKey endpoint icp
 =fields integration.llm.OpenAiLlmClient : apiKey
-=fields integration.llm.GeminiLlmClient : apiKey models | endpoint(I-006) current(I-006)
+=fields integration.llm.GeminiLlmClient : apiKey models | endpoint(I-006) timeout(I-006) current(I-006)
 =fields integration.mail.JakartaMailSender : smtp
 =fields persistence.JdbcRepository : connection

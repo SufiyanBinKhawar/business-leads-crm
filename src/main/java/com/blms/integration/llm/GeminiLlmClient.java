@@ -26,21 +26,25 @@ import java.util.Locale;
  * ({@code POST https://generativelanguage.googleapis.com/v1beta/openai/chat/completions}) into
  * LLMClient.complete(prompt).
  * Model routing (private): Gemini's free limits are counted per model, so the client tries the configured models
- * in order. On 429 (quota), 5xx (overloaded) or an unknown / retired model it moves on to the next one, and it
+ * in order. On 429 (quota), 5xx (overloaded), a timeout or an unknown / retired model it moves on to the next one, and it
  * starts the next call at the model that last worked. It throws only when every model has failed.
  */
 public class GeminiLlmClient implements LLMClient {
 
-    /** Default routing order when gemini.models is blank (checked against the Gemini models page, 2026-11-29). */
-    public static final String DEFAULT_MODELS =
-            "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.6-flash,gemini-3.8-flash";
+    /**
+     * Default routing order when gemini.models is blank. Tested with a free key on 2026-11-29: the flash-lite models
+     * answer in about 1-2 s; the bigger flash models took 70-90 s, so they come last as a fallback.
+     */
+    public static final String DEFAULT_MODELS = "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-2.5-flash-lite,"
+            + "gemini-3.6-flash,gemini-3.7-flash,gemini-3.8-flash";
     private static final String DEFAULT_ENDPOINT =
             "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
-    private static final Duration TIMEOUT = Duration.ofSeconds(45);
+    private static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(40);
 
     private final String apiKey;
     private final List<String> models;
     private final String endpoint;
+    private final Duration timeout;
     /** Index of the model that answered last; the next call starts there. */
     private volatile int current;
 
@@ -49,9 +53,15 @@ public class GeminiLlmClient implements LLMClient {
     }
 
     public GeminiLlmClient(String apiKey, String models, String endpoint) {
+        this(apiKey, models, endpoint, DEFAULT_TIMEOUT);
+    }
+
+    /** Tests use a short per-model timeout. */
+    GeminiLlmClient(String apiKey, String models, String endpoint, Duration timeout) {
         this.apiKey = apiKey;
         this.models = parse(models == null || models.isBlank() ? DEFAULT_MODELS : models);
         this.endpoint = endpoint;
+        this.timeout = timeout;
     }
 
     /**
@@ -70,6 +80,10 @@ public class GeminiLlmClient implements LLMClient {
             int index = (start + i) % models.size();
             String model = models.get(index);
             HttpResponse<String> response = send(http, model, prompt);
+            if (response == null) {
+                tried.add(model + " timeout");                  // slow model -> next one
+                continue;
+            }
             int status = response.statusCode();
             if (status >= 200 && status < 300) {
                 current = index;
@@ -84,14 +98,15 @@ public class GeminiLlmClient implements LLMClient {
             }
             tried.add(model + " HTTP " + status);                // quota / overloaded / unknown model -> next one
         }
-        throw new IntegrationException("LLM API failure (HTTP 429) - every Gemini model is busy or out of free "
-                + "quota, try again later (" + String.join(", ", tried) + ")");
+        throw new IntegrationException("LLM API failure (HTTP 429) - every Gemini model is busy, slow or out of "
+                + "free quota, try again later (" + String.join(", ", tried) + ")");
     }
 
     public List<String> getModels() { return models; }
 
     // ------------------------------------------------------------------ private helpers
 
+    /** One attempt on one model; null = timed out (the caller tries the next model). */
     private HttpResponse<String> send(HttpClient http, String model, String prompt) {
         JsonObject message = new JsonObject();
         message.addProperty("role", "user");
@@ -103,7 +118,7 @@ public class GeminiLlmClient implements LLMClient {
         payload.add("messages", messages);
         payload.addProperty("temperature", 0.7);
         HttpRequest request = HttpRequest.newBuilder(URI.create(endpoint))
-                .timeout(TIMEOUT)
+                .timeout(timeout)
                 .header("Authorization", "Bearer " + apiKey)
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(payload.toString()))
@@ -111,7 +126,7 @@ public class GeminiLlmClient implements LLMClient {
         try {
             return http.send(request, HttpResponse.BodyHandlers.ofString());
         } catch (HttpTimeoutException e) {
-            throw new IntegrationException("LLM API failure: the request timed out", e);
+            return null;
         } catch (IOException e) {
             throw new IntegrationException("LLM API failure: cannot reach the LLM service", e);
         } catch (InterruptedException e) {

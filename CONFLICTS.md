@@ -266,8 +266,11 @@ Other fixed decisions (from the deliverables, not gaps):
   once. `AppContext.llmClient(cfg)` picks the vendor (OpenAI key → OpenAI, only Gemini key → Gemini, none → offline
   template). `application.properties` / `local.properties.example`: `gemini.apiKey=`, `gemini.models=`.
   `GeminiLlmClientTest` (6 tests, fake Gemini). Conformance, architecture and `mvn verify` (85 tests) pass.
-  Live test with the real Gemini key still to do. **Still to do (S-9, by hand):** redraw D5 Fig. 3 and SD09.
-  Status → DONE (code).
+  **Live test (2026-11-29):** the key sees 26 models. The flash-lite models answer in about 1-2 s, but the bigger
+  flash models took 70-90 s, so a timeout now also routes to the next model (field `timeout`, 40 s), and the default
+  order is `gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-2.5-flash-lite, gemini-3.6-flash, gemini-3.7-flash,
+  gemini-3.8-flash`. A real UC09 prompt returned a complete email in 2 s. 86 tests pass.
+  **Still to do (S-9, by hand):** redraw D5 Fig. 3 and SD09. Status → DONE (code).
 
 ### I-007 · OWNERSHIP-EXCEPTION · Status: OPEN
 - **Date:** 2026-11-29
