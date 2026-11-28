@@ -14,7 +14,7 @@ Rubric: "Consistency between design and code — 100 % mapping". This is the che
 | | `saveLead(companyName, contactName, email, jobRole)` | SD03 3-13 | `LeadController.saveLead` → `Lead` | `LeadRepository.existsByEmailDomain` → `Workspace.createLead` («create» `Lead` → `Contact` → `DiscoveredState`) → `LeadRepository.save` | `lead_form.fxml` · `onSave` | leads, contacts |
 | UC04 | `selectCsvFile(csvFile)` | SD04 1-5 | `LeadIngestionController.selectCsvFile` → `String[]` | «create» `CsvLeadSource` → `readHeaders` | `csv_import.fxml` · `onChooseFile` | — |
 | | `confirmMappingAndImport(columnMap)` | SD04 6-18 | `LeadIngestionController.confirmMappingAndImport` → `ImportSummary` | `CsvLeadSource.setColumnMap` → `LeadImportService.importFrom` → `fetchLeads` → loop `existsByEmailDomain` / `Workspace.createLead` → `LeadRepository.saveAll` | `onImport` | leads, contacts |
-| UC05 | `runApiDiscovery()` | SD05 | `LeadIngestionController.runApiDiscovery` → jobId | `Workspace.getIcp` → «create» `B2BApiLeadSource` → `BackgroundTaskRunner.submit` → (worker) `runDiscovery` → `LeadImportService.importFrom` → `ICP.toSearchQuery` → HTTP POST `/mixed_people/api_search` → POST `/people/bulk_match` (emails; inside the adapter, I-002) → `saveAll` → `Workspace.logApiCall` («create» `ApiCallLog`) | `dashboard.fxml` · `onRunApiDiscovery` | leads, contacts, api_call_logs |
+| UC05 | `runApiDiscovery()` | SD05 | `LeadIngestionController.runApiDiscovery` → jobId | `Workspace.getIcp` → «create» `B2BApiLeadSource` (Apollo key or offline) **or** `HunterLeadSource` (only `hunter.apiKey` set, I-004) → `BackgroundTaskRunner.submit` → (worker) `runDiscovery` → `LeadImportService.importFrom` → `ICP.toSearchQuery` → HTTP POST `/mixed_people/api_search` → POST `/people/bulk_match` (emails; inside the adapter, I-002) [Hunter: POST `/v2/discover` → GET `/v2/domain-search` per company] → `saveAll` → `Workspace.logApiCall` («create» `ApiCallLog`) | `dashboard.fxml` · `onRunApiDiscovery` | leads, contacts, api_call_logs |
 | UC06 | `filterLeads(criteria)` | SD06 1-5 | `LeadController.filterLeads` → `List<Lead>` | `currentFilter = criteria` → `LeadRepository.findByFilter` | `leads.fxml` · `onApplyFilter` | leads, contacts |
 | | `editLead(leadId)` | SD06 6-9 | `LeadController.editLead` → `Lead` | `LeadRepository.findById` | `onEditLead` | leads, contacts |
 | | `saveLeadChanges(leadId, updates, archived)` | SD06 10-18 | `LeadController.saveLeadChanges` → `List<Lead>` | `findById` → `Lead.applyUpdates` → opt `Lead.archive` → `save` → `findByFilter(currentFilter)` | `lead_form.fxml` · `onSave` | leads, contacts |
@@ -75,7 +75,7 @@ Rubric: "Consistency between design and code — 100 % mapping". This is the che
 | UC03 | Duplicate | `existsByEmailDomain` → `DuplicateLeadException` |
 | UC03 | Invalid email | `Contact` constructor → `Validator.requireEmail` |
 | UC04 | Unsupported / malformed file | `CsvLeadSource.readHeaders` → `ValidationException` before any insert |
-| UC05 | HTTP 429 / timeout | `B2BApiLeadSource` → `IntegrationException`; logged with `Workspace.logApiCall` |
+| UC05 | HTTP 429 / timeout | `B2BApiLeadSource` / `HunterLeadSource` (Hunter: 403 = rate limit, 429 = credits used up) → `IntegrationException`; logged with `Workspace.logApiCall` |
 | UC06 | DB timeout | `JdbcRepository.inTransaction` rollback → `DataAccessException` |
 | UC07 | Empty note | Submit button disabled + `InteractionLog` validation |
 | UC08 | Invalid transition | `PipelineState.next` → `InvalidStateTransitionException`; UI reverts |

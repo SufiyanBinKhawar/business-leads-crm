@@ -2,7 +2,7 @@
 
 My use cases: **UC01, UC02, UC03, UC06, UC07, UC12** (WORK_DIVISION.md §5). Added under CONFLICTS.md S-005 / I-001.
 For each one: screen → D5 controller → SD steps → domain → repository → Oracle table, the D3 extensions, and likely
-questions. Section 1 is the setup guide for a **live** demo (real OpenAI, Apollo and Gmail SMTP).
+questions. Section 1 is the setup guide for a **live** demo (real OpenAI, Hunter.io and Gmail SMTP).
 
 Code paths are `package.Class.method`. In IntelliJ press Ctrl+N for a class, Ctrl+F12 for a method.
 
@@ -39,7 +39,8 @@ db.user=blms
 db.password=blms
 security.credentialKey=<a long random string - DO NOT change it after saving SMTP settings>
 llm.apiKey=sk-...            # OpenAI (UC09)
-b2b.apiKey=...               # Apollo.io (UC05) - read 1.2 first
+b2b.apiKey=                  # Apollo.io (UC05) - leave BLANK: Apollo blocks free/trial API (1.2)
+hunter.apiKey=...            # Hunter.io (UC05) - used when b2b.apiKey is blank (1.2a)
 ```
 
 ### 1.1 OpenAI: UC09 Generate Emails via LLM. **Works live as the code is now.**
@@ -52,7 +53,19 @@ b2b.apiKey=...               # Apollo.io (UC05) - read 1.2 first
 | Cost | A batch of 10 drafts costs a fraction of a cent. |
 | Test | Qualify a lead (UC08), select it in Leads, click **Generate Drafts** → "1 draft(s) generated" → open the lead → the draft is a real personalised email, not the fixed template. |
 
-### 1.2 Apollo.io: UC05 Discover Leads via B2B API. **Fixed (CONFLICTS.md I-002 / I-003); not yet tested against the real Apollo.**
+### 1.2a Hunter.io: UC05 Discover Leads via B2B API. **Works live (CONFLICTS.md I-004 / I-005), tested 2026-11-29.**
+| Step | What to do |
+|---|---|
+| Account | Sign up at **hunter.io** (free plan, no card). |
+| Key | *Dashboard → API* → copy the key → paste into `hunter.apiKey`. Keep `b2b.apiKey` **blank**, because Apollo is used first whenever its key is set. |
+| How it works | `HunterLeadSource.fetchLeads`: (1) `POST /v2/discover` with the Target Industry as a keyword filter → up to 10 companies (free); (2) `GET /v2/domain-search?domain=..&limit=1&type=personal` per company → one person with email, name, position and phone. Still ONE `fetchLeads()` for the caller (Adapter). `LeadIngestionController.runApiDiscovery` picks the source at SD05 step 4: Apollo key → `B2BApiLeadSource`; only Hunter key → `HunterLeadSource`; none → offline sample leads (G12). |
+| Credits | Free plan = **50 credits a month**. 1 credit per email found, so at most **10 per run**. Hunter counts the same search once per month, so re-running the same industry is free (the second run shows them as "already in the CRM", the G11 duplicate rule). |
+| Errors | Hunter uses its own codes: 401 = bad key; **403 = rate limit** (pauses and retries once); **429 = monthly credits used up**. Each is shown as a clear message and logged in the API call log. |
+| Rehearse | Test run 2026-11-29, industry "Fintech": 10 valid leads (FIS, Mastercard, PayPal, Revolut, Nubank ...), 10 credits used. |
+| Caution | These are **real people**. Do not send UC11 emails to them; use your own addresses for UC11. |
+| Viva line | "Apollo blocks its API even on its trial, so we added Hunter as a second Adapter behind the same `LeadSource` interface. Nothing else in UC05 changed. That's Protected Variations exactly as D5 intended: three sources bound at run time." |
+
+### 1.2 Apollo.io: UC05 Discover Leads via B2B API. **Code done (I-002 / I-003), but Apollo returns HTTP 403 on free and trial plans (tested 2026-11-29); only a fully paid plan works. Use 1.2a.**
 | Step | What to do |
 |---|---|
 | Account | Sign up at **apollo.io** with a **work/university email** (Apollo says free API access needs a work-email account). |

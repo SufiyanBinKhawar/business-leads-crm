@@ -67,7 +67,8 @@ public final class AppContext {
         workspaceController = new WorkspaceController(workspace, workspaces, encryptor);
         leadController = new LeadController(loginController::getSession, leads, new PipelineMetrics(), workspace);
         leadIngestionController = new LeadIngestionController(runner, workspace,
-                new LeadImportService(leads, loginController::getSession), workspaces, cfg.get("b2b.apiKey"));
+                new LeadImportService(leads, loginController::getSession), workspaces, cfg.get("b2b.apiKey"),
+                cfg.get("hunter.apiKey"));
         outreachController = new OutreachController(runner, workspace,
                 new DraftGenerationService(new OpenAiLlmClient(cfg.get("llm.apiKey"))),
                 new OutreachDispatcher(new JakartaMailSender()), drafts, leads, encryptor);

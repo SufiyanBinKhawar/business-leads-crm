@@ -188,6 +188,19 @@ Other fixed decisions (from the deliverables, not gaps):
 - **Agreed by:** Ismail (2026-11-29)
 - **Resolution:** waiting for Sufiyan's signature (a GitHub comment on the PR is best). Until then UC05 stays offline
   (G12), and the Apollo code from I-002 is untouched.
+- **Follow-up (2026-11-29, Ismail):** Sufiyan approved I-004 and I-005 and told Ismail so. Recorded by Ismail, same
+  practice as I-002/I-003; GitHub confirmation on the implementation PR to follow. **Agreed by:** Ismail
+  (2026-11-29), Sufiyan (2026-11-29 - approval given to Ismail, recorded by Ismail; GitHub confirmation to follow).
+  Status → AGREED. Implemented on `bl/hunter-lead-source` (see the resolution line added there).
+- **Resolution (2026-11-29, Ismail):** implemented on `bl/hunter-lead-source`. New `HunterLeadSource`;
+  `LeadIngestionController` gains `hunterApiKey` and picks the source at SD05 step 4 (Apollo key → Apollo, only
+  Hunter key → Hunter, none → offline); `AppContext`, `application.properties`, `local.properties.example`
+  (`hunter.apiKey=`); `scripts/d5-contract.txt`; `HunterLeadSourceTest` (5 tests, fake Hunter);
+  `LeadIngestionControllerTest` constructor; `docs/DESIGN_TRACEABILITY.md` and `docs/DEMO_NOTES_ISMAIL.md` 1.2a.
+  Domain Search uses `limit=1` (not 2 as proposed): duplicates are by email domain (G11), so a second person per
+  company would only be a duplicate and waste a credit; 10 companies instead → still at most 10 credits per run.
+  Conformance, architecture and `mvn verify` (79 tests) pass. Live run with the real Hunter API: 10 valid leads.
+  **Still to do (S-9, by hand):** redraw D5 Fig. 3 and SD05 as described above. Status → DONE.
 
 ### I-005 · OWNERSHIP-EXCEPTION · Status: OPEN
 - **Date:** 2026-11-29
@@ -203,6 +216,8 @@ Other fixed decisions (from the deliverables, not gaps):
 - **Diagram impact:** as I-004.
 - **Agreed by:** Ismail (2026-11-29)
 - **Resolution:** waiting for Sufiyan.
+- **Follow-up (2026-11-29, Ismail):** **Agreed by:** Ismail (2026-11-29), Sufiyan (2026-11-29 - approval given to
+  Ismail, recorded by Ismail; GitHub confirmation to follow). Status → AGREED.
 
 ---
 
