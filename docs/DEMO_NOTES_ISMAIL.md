@@ -15,6 +15,19 @@ Code paths are `package.Class.method`. In IntelliJ press Ctrl+N for a class, Ctr
 2. **Fresh data.** As BLMS in SQL Developer: `99_drop.sql`, then `02_schema.sql`, then `03_seed.sql`.
 3. **Keys.** `config/local.properties` has the keys you want live (section 1). Restart the app after editing it.
 4. **Checks green:** `python3 scripts/check-d5-conformance.py`, `bash scripts/check-architecture.sh`, `mvn -q verify`.
+   **Demo business profile** (after `03_seed.sql`, so you don't have to type it in UC02). This is a fictional company.
+   Run as BLMS (SQL*Plus or SQL Developer), with the app closed, because the app saves the workspace it loaded at startup:
+   ```sql
+   UPDATE workspaces SET company_name = 'BlueOrbit Software House', target_industry = 'Fintech',
+          services_offered = 'Payment gateway integration, fraud-detection dashboards, KYC onboarding automation and custom mobile banking apps for fintech companies'
+    WHERE workspace_id = (SELECT MIN(workspace_id) FROM workspaces);
+   INSERT INTO ideal_customer_profiles (workspace_id, target_industry, criteria, generated_at)
+   SELECT MIN(workspace_id), 'Fintech', 'services=Payment gateway integration, fraud-detection dashboards, KYC onboarding automation and custom mobile banking apps for fintech companies', SYSTIMESTAMP
+     FROM workspaces;
+   COMMIT;
+   ```
+   ("Fintech" matches the tested Hunter run, so re-running UC05 with it costs no new credits that month.)
+   To show UC02 live instead, skip this and type the same values in Workspace Settings → Save.
 5. **One story, both of us:** UC01 login → UC02 workspace → UC03 add 2 leads with *your own* addresses → UC04 CSV
    → UC08 qualify → UC05 discovery → UC09 → UC10 → UC11 (mail arrives in your inbox) → UC06 edit/archive → UC07 note → UC12 export.
 
@@ -38,12 +51,23 @@ db.url=jdbc:oracle:thin:@//localhost:1521/FREEPDB1
 db.user=blms
 db.password=blms
 security.credentialKey=<a long random string - DO NOT change it after saving SMTP settings>
-llm.apiKey=sk-...            # OpenAI (UC09)
+llm.apiKey=                  # OpenAI (UC09) - leave BLANK to use Gemini (1.1a)
+gemini.apiKey=...            # Google Gemini (UC09), free - used when llm.apiKey is blank
+gemini.models=               # optional routing order; blank = built-in list
 b2b.apiKey=                  # Apollo.io (UC05) - leave BLANK: Apollo blocks free/trial API (1.2)
 hunter.apiKey=...            # Hunter.io (UC05) - used when b2b.apiKey is blank (1.2a)
 ```
 
-### 1.1 OpenAI: UC09 Generate Emails via LLM. **Works live as the code is now.**
+### 1.1a Google Gemini: UC09 Generate Emails via LLM, free (CONFLICTS.md I-006 / I-007).
+| Step | What to do |
+|---|---|
+| Key | **aistudio.google.com** → *Get API key* → *Create API key* → paste into `gemini.apiKey`. Keep `llm.apiKey` **blank**, because OpenAI is used first whenever its key is set. |
+| How it works | `GeminiLlmClient.complete` calls Gemini's OpenAI-compatible `POST /v1beta/openai/chat/completions`. **Model routing:** free limits are per model, so it tries `gemini.models` in order (default `gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-3.6-flash, gemini-3.8-flash`). On 429 (quota), 5xx (overloaded) or a retired model it moves to the next, and the next draft starts at the model that last worked. Only if every model fails is the draft reported as failed (UC09 extension). |
+| Limits | See your real per-model limits at **aistudio.google.com/rate-limit**. Daily limits reset at midnight Pacific time (13:00 Pakistan time). |
+| Don't use | `gemini-2.5-flash` / `gemini-2.5-pro`: Google retires them on 1 Dec 2026. |
+| Viva line | "LLMClient is a Protected Variations point: we added Gemini as a second Adapter, and its private model routing spreads a batch over several free quotas. DraftGenerationService didn't change." |
+
+### 1.1 OpenAI: UC09 Generate Emails via LLM. **Works live as the code is now (needs paid credit).**
 | Step | What to do |
 |---|---|
 | Account | Sign up at **platform.openai.com** (now redirects to developers.openai.com). |

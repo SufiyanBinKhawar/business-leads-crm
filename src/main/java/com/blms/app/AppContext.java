@@ -10,6 +10,8 @@ import com.blms.domain.PipelineMetrics;
 import com.blms.domain.Workspace;
 import com.blms.exception.DataAccessException;
 import com.blms.integration.export.CsvExporter;
+import com.blms.integration.llm.GeminiLlmClient;
+import com.blms.integration.llm.LLMClient;
 import com.blms.integration.llm.OpenAiLlmClient;
 import com.blms.integration.mail.JakartaMailSender;
 import com.blms.persistence.DraftRepository;
@@ -70,9 +72,22 @@ public final class AppContext {
                 new LeadImportService(leads, loginController::getSession), workspaces, cfg.get("b2b.apiKey"),
                 cfg.get("hunter.apiKey"));
         outreachController = new OutreachController(runner, workspace,
-                new DraftGenerationService(new OpenAiLlmClient(cfg.get("llm.apiKey"))),
+                new DraftGenerationService(llmClient(cfg)),
                 new OutreachDispatcher(new JakartaMailSender()), drafts, leads, encryptor);
         exportController = new ExportController(leads, new CsvExporter());
+    }
+
+    /**
+     * CONFLICTS.md I-006: the LLM vendor behind LLMClient. OpenAI key -> OpenAiLlmClient; otherwise Gemini key ->
+     * GeminiLlmClient (model routing over gemini.models); otherwise OpenAiLlmClient in offline mode (G12 template).
+     */
+    private static LLMClient llmClient(AppConfig cfg) {
+        String openAi = cfg.get("llm.apiKey");
+        String gemini = cfg.get("gemini.apiKey");
+        if ((openAi == null || openAi.isBlank()) && gemini != null && !gemini.isBlank()) {
+            return new GeminiLlmClient(gemini, cfg.get("gemini.models"));
+        }
+        return new OpenAiLlmClient(openAi);
     }
 
     /** Called once by MainApp.init(). */

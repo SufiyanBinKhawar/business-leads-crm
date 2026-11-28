@@ -22,7 +22,7 @@ Rubric: "Consistency between design and code — 100 % mapping". This is the che
 | | `submitInteraction(leadId, note)` | SD07 3-12 | `LeadController.submitInteraction` → `InteractionLog` | `Session.getUser` → `findById` → `Lead.addInteraction` («create» `InteractionLog`) → `save` | `onSubmitNote` | interaction_logs |
 | UC08 | `selectLead(leadId)` | SD08 1-8 | `LeadController.selectLead` → `PipelineStatus` | `findById` → `Lead.getStatus` → `PipelineState.getStatus` | `lead_detail.fxml` · `setLead` | leads |
 | | `changePipelineStatus(leadId, newStatus)` | SD08 9-22 | `LeadController.changePipelineStatus` → `PipelineMetrics` | `findById` → `Lead.changeStatus` → `PipelineState.next` → `canMoveTo` → «create» next state → `save` → `findAll` → `PipelineMetrics.recalculate` | `onStatusChanged` | leads |
-| UC09 | `generateDrafts(qualifiedLeadIds)` | SD09 | `OutreachController.generateDrafts` → jobId | `BackgroundTaskRunner.submit` → (worker) `runGeneration` → `LeadRepository.findAllByIds` → `DraftGenerationService.generate` → `buildPrompt` → `LLMClient.complete` → `Lead.createDraft` («create» `EmailDraft`) → `DraftRepository.save` | `leads.fxml` · `onGenerateDrafts` | email_drafts |
+| UC09 | `generateDrafts(qualifiedLeadIds)` | SD09 | `OutreachController.generateDrafts` → jobId | `BackgroundTaskRunner.submit` → (worker) `runGeneration` → `LeadRepository.findAllByIds` → `DraftGenerationService.generate` → `buildPrompt` → `LLMClient.complete` (`OpenAiLlmClient`, or `GeminiLlmClient` with model routing when only `gemini.apiKey` is set, I-006) → `Lead.createDraft` («create» `EmailDraft`) → `DraftRepository.save` | `leads.fxml` · `onGenerateDrafts` | email_drafts |
 | UC10 | `openDraft(draftId)` | SD10 1-4 | `OutreachController.openDraft` → `EmailDraft` | `DraftRepository.findById` | `draft_review.fxml` · `setDraft` | email_drafts |
 | | `approveRevisedDraft(draftId, subject, body)` | SD10 5-12 | `OutreachController.approveRevisedDraft` → `DraftStatus` | `findById` → `EmailDraft.revise` → `approve` → `save` | `onApprove` | email_drafts |
 | UC11 | `sendApprovedEmails(leadIds)` | SD11 | `OutreachController.sendApprovedEmails` → jobId | `submit` → (worker) `runDispatch` → `DraftRepository.findApprovedByLeadIds` → `Workspace.getSmtpCredentials` → `OutreachDispatcher.dispatch` → loop `getRecipientEmail` / `EmailSender.send` / `recordDispatch` («create» `OutreachDispatch`) → `save` → `findAllByIds` → `Lead.changeStatus(CONTACTED)` → `saveAll` | `leads.fxml` · `onSendEmails` | outreach_dispatches, email_drafts, leads |
@@ -79,7 +79,7 @@ Rubric: "Consistency between design and code — 100 % mapping". This is the che
 | UC06 | DB timeout | `JdbcRepository.inTransaction` rollback → `DataAccessException` |
 | UC07 | Empty note | Submit button disabled + `InteractionLog` validation |
 | UC08 | Invalid transition | `PipelineState.next` → `InvalidStateTransitionException`; UI reverts |
-| UC09 | LLM failure | `DraftGenerationService.generate` skips the lead; `getLastFailures` |
+| UC09 | LLM failure | `GeminiLlmClient` first tries the next model (429 / 5xx / retired model); if all fail, `DraftGenerationService.generate` skips the lead; `getLastFailures` |
 | UC10 | Empty draft | `EmailDraft.revise` → `ValidationException` |
 | UC11 | SMTP auth error / invalid recipient | `OutreachDispatcher.dispatch` aborts / `recordDispatch("FAILED")` (gap G14) |
 | UC12 | No records / write denied | `requestExport` → `ValidationException`; `CsvExporter.write` → `ValidationException` |

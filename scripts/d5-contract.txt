@@ -37,6 +37,7 @@ integration.source.B2BApiLeadSource [implements LeadSource] : fetchLeads
 integration.source.HunterLeadSource [implements LeadSource] : fetchLeads   # I-004 (signed) - redraw D5 Fig. 3 + SD05
 integration.llm.LLMClient [interface] : complete
 integration.llm.OpenAiLlmClient [implements LLMClient] : complete
+integration.llm.GeminiLlmClient [implements LLMClient] : complete   # I-006 (signed) - redraw D5 Fig. 3 + SD09
 integration.mail.EmailSender [interface] : send, !gap:G3 configure
 integration.mail.JakartaMailSender [implements EmailSender] : send, !gap:G3 configure
 integration.export.Exporter [interface] : format, write
@@ -101,5 +102,6 @@ domain.state.ClosedLostState [extends PipelineState] : getStatus, canMoveTo
 =fields integration.source.B2BApiLeadSource : apiKey endpoint icp
 =fields integration.source.HunterLeadSource : apiKey endpoint icp
 =fields integration.llm.OpenAiLlmClient : apiKey
+=fields integration.llm.GeminiLlmClient : apiKey models | endpoint(I-006) current(I-006)
 =fields integration.mail.JakartaMailSender : smtp
 =fields persistence.JdbcRepository : connection
