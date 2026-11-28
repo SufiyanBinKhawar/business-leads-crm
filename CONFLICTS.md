@@ -141,6 +141,69 @@ Other fixed decisions (from the deliverables, not gaps):
 - **Agreed by:** Ismail (2026-11-28), Sufiyan (2026-11-28 - approval given to Ismail, recorded by Ismail; GitHub confirmation to follow)
 - **Resolution:** same branch and PR as I-002.
 
+### I-004 · DESIGN-DEVIATION · Status: OPEN (for Sufiyan: owner of `integration/source/**`, `controller/**`, `app/AppContext`)
+- **Date:** 2026-11-29
+- **Raised by:** Ismail
+- **Files:** new src/main/java/com/blms/integration/source/HunterLeadSource.java; LeadIngestionController.java;
+  AppContext.java; src/main/resources/application.properties and config/local.properties.example (`hunter.apiKey=`);
+  shared: scripts/d5-contract.txt, docs/DESIGN_TRACEABILITY.md (UC05 row); tests (see I-005).
+- **Problem:** UC05 cannot run live on Apollo. Tested 2026-11-29 with our key: Apollo answers HTTP 403 for both
+  `mixed_people/api_search` and `people/bulk_match`: "not included in your Professional (Trial) plan ... even with a
+  master key". The free plan blocks them too, and its free API tier also needs a work-email account, which we don't
+  have. Only a fully paid Apollo plan works. Without a change, UC05 can only be shown in offline mode (G12).
+- **Proposal:** add a second B2B provider, **Hunter.io**. Its free plan includes the API (50 credits a month, no
+  card). Apollo stays as it is.
+  1. New **`HunterLeadSource implements LeadSource`**, a GoF Adapter like `B2BApiLeadSource`, with the same shape:
+     fields `apiKey`, `endpoint`, `icp` and one public `fetchLeads()`. Two calls:
+     - (a) `POST https://api.hunter.io/v2/discover` with the ICP target industry as a keyword filter. This finds
+       matching companies and is free (0 credits).
+     - (b) For each company (at most 5), `GET /v2/domain-search?domain=..&limit=2&type=personal`. This returns the
+       people: email, first/last name, position, phone. It costs 1 credit per email found (at most 10 per run).
+     - The key is sent in the `X-API-KEY` header, never in the URL.
+     - Missing fields become null (D3 rule).
+     - Hunter's own error codes: 401 = bad key; 403 = rate limit (pause and retry once, like Apollo's 429);
+       429 = monthly credits used up. Each becomes an `IntegrationException` with a clear message.
+  2. **`LeadIngestionController.runApiDiscovery()`** (SD05 step 4) creates the source from the configured key.
+     It uses `B2BApiLeadSource` if `b2b.apiKey` is set; otherwise `HunterLeadSource` if `hunter.apiKey` is set;
+     otherwise `B2BApiLeadSource` in offline mode (G12, unchanged). Constructor gains `String hunterApiKey` (a
+     field like `b2bApiKey`, G8). The ApiCallLog provider and operation name the provider actually used, for
+     example `"Hunter"`, `"POST /v2/discover + GET /v2/domain-search"`.
+  3. `AppContext` passes `cfg.get("hunter.apiKey")`. The blank `hunter.apiKey=` key is added to
+     `application.properties` and `local.properties.example`. The real key stays only in the git-ignored
+     `config/local.properties`.
+  4. `scripts/d5-contract.txt`: add `integration.source.HunterLeadSource [implements LeadSource] : fetchLeads`,
+     its fields `apiKey endpoint icp`, and `hunterApiKey(G8)` on `LeadIngestionController`.
+- **Why this design:** `LeadImportService` and the rest of SD05 only see `LeadSource`, so nothing else changes.
+  This is D5's own Protected Variations point ("interfaces wrap ... the B2B provider (LeadSource)"). Now three
+  `LeadSource` realizations are bound at run time (Polymorphism), and Adapter is used twice. D1 and D3 already say
+  "external B2B APIs (such as Apollo.io)".
+- **Diagram impact (redraw by hand, S-9):**
+  - **D5 Fig. 3** (class diagram): add `HunterLeadSource` (`- apiKey`, `- endpoint`, `- icp`, `+ fetchLeads()`).
+    It realizes `LeadSource`, has `+icp 1 IdealCustomerProfile`, and gets a «create» dependency from
+    `LeadIngestionController`, which also gains `- hunterApiKey : String`.
+  - **D5 SD05:** step 4 becomes `alt [b2bApiKey set] «create» B2BApiLeadSource / [hunterApiKey set] «create»
+    HunterLeadSource`. The external lifeline becomes "B2B Data Provider (Apollo / Hunter API)", and steps 13-14
+    are labelled per provider. The log in steps 23-24 names the provider used.
+  - D2 / D3 / D4: no change (they already say "B2B API").
+- **Agreed by:** Ismail (2026-11-29)
+- **Resolution:** waiting for Sufiyan's signature (a GitHub comment on the PR is best). Until then UC05 stays offline
+  (G12), and the Apollo code from I-002 is untouched.
+
+### I-005 · OWNERSHIP-EXCEPTION · Status: OPEN
+- **Date:** 2026-11-29
+- **Raised by:** Ismail
+- **Files (Sufiyan's):** integration/source/HunterLeadSource.java (new), controller/LeadIngestionController.java,
+  app/AppContext.java, src/main/resources/application.properties, config/local.properties.example,
+  src/test/java/com/blms/integration/source/HunterLeadSourceTest.java (new, against a local fake Hunter server),
+  src/test/java/com/blms/controller/LeadIngestionControllerTest.java (constructor + provider choice);
+  shared: scripts/d5-contract.txt, docs/DESIGN_TRACEABILITY.md.
+- **Problem:** I-004 must be in before the presentation, and the files are Sufiyan's.
+- **Proposal:** Ismail edits exactly these files for I-004 on a branch `bl/hunter-lead-source` and opens a PR for
+  Sufiyan to review. All three checks (conformance, architecture, `mvn verify`) must pass.
+- **Diagram impact:** as I-004.
+- **Agreed by:** Ismail (2026-11-29)
+- **Resolution:** waiting for Sufiyan.
+
 ---
 
 ## §B — Sufiyan's entries
