@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Leads — A3 rail and saved views</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F7B5F}a:hover{color:#0B5E48}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; box-sizing: border-box; display: flex; font-family: Inter, 'Segoe UI', sans-serif; color: #12151C; background: #EDF3EF; overflow: hidden">
+
+  <nav aria-label="Main" style="width: 64px; flex-shrink: 0; background: #0F3D32; display: flex; flex-direction: column; align-items: center; padding: 18px 0; gap: 6px; box-sizing: border-box">
+    <span style="color: #FFFFFF; font-weight: 700; font-size: 15px; margin-bottom: 22px">BL<span style="color: #7FD8B6">.</span></span>
+    <sc-for list="{{rail}}" as="item" hint-placeholder-count="5">
+      <a href="#" aria-label="{{item.label}}" title="{{item.label}}" style="{{item.style}}">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{item.d}}"></path></svg>
+      </a>
+    </sc-for>
+    <div style="flex-grow: 1"></div>
+    <span title="admin" style="width: 34px; height: 34px; border-radius: 50%; background: #7FD8B6; color: #0F3D32; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">AD</span>
+  </nav>
+
+  <aside aria-label="Lead views" style="width: 240px; flex-shrink: 0; background: #DCE8E0; padding: 24px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px">
+    <div style="display: flex; align-items: center; justify-content: space-between; padding: 0 10px 18px 10px">
+      <span style="font-size: 18px; font-weight: 700; letter-spacing: -0.02em">Leads</span>
+      <button aria-label="Add lead" style="width: 32px; height: 32px; border-radius: 8px; border: 1px solid #DDE0DA; background: #FFFFFF; color: #12151C; display: flex; align-items: center; justify-content: center; cursor: pointer">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+      </button>
+    </div>
+    <span style="color: #3E5A4E; font-size: 12px; font-weight: 600; padding: 4px 10px 6px 10px">Views</span>
+    <sc-for list="{{views}}" as="v" hint-placeholder-count="7">
+      <a href="#" style="{{v.style}}">
+        <span style="{{v.dot}}"></span>
+        <span style="flex-grow: 1">{{v.label}}</span>
+        <span style="font-size: 12px; color: #5B6270; font-weight: 500">{{v.count}}</span>
+      </a>
+    </sc-for>
+    <span style="color: #3E5A4E; font-size: 12px; font-weight: 600; padding: 18px 10px 6px 10px">Industries</span>
+    <sc-for list="{{industries}}" as="v" hint-placeholder-count="2">
+      <a href="#" style="display: flex; align-items: center; gap: 10px; padding: 0 10px; height: 36px; border-radius: 8px; text-decoration: none; font-size: 14px; color: #3A404C">
+        <span style="flex-grow: 1">{{v.label}}</span>
+        <span style="font-size: 12px; color: #5B6270">{{v.count}}</span>
+      </a>
+    </sc-for>
+  </aside>
+
+  <main style="flex-grow: 1; display: flex; flex-direction: column; padding: 28px 36px; box-sizing: border-box; gap: 20px; min-width: 0">
+    <header style="display: flex; align-items: flex-end; justify-content: space-between; gap: 24px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em">Ready for outreach</h1>
+        <p style="margin: 0; color: #5B6270; font-size: 14px">Qualified leads. Generate drafts, review them, then send.</p>
+      </div>
+      <label style="display: flex; align-items: center; gap: 8px; background: #FFFFFF; border: 1px solid #DDE0DA; border-radius: 10px; padding: 0 14px; height: 44px; width: 280px; box-sizing: border-box; color: #5B6270">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-4-4"></path></svg>
+        <input placeholder="Search in this view" style="border: none; outline: none; font: inherit; font-size: 14px; flex-grow: 1; background: transparent; color: #12151C">
+      </label>
+    </header>
+
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px">
+      <div style="background: #E2EBFB; border: 1px solid #C6D6F4; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 13px; color: #1F4FB8; font-weight: 700">1 · Generate drafts</span>
+        <span style="font-size: 22px; font-weight: 700; color: #1F4FB8">1 lead</span>
+        <span style="font-size: 12px; color: #33415C">has no draft yet</span>
+      </div>
+      <div style="background: #FAEDD5; border: 1px solid #EFD6A6; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 13px; color: #7A4F00; font-weight: 700">2 · Review and approve</span>
+        <span style="font-size: 22px; font-weight: 700; color: #7A4F00">0 drafts</span>
+        <span style="font-size: 12px; color: #5A4520">waiting for review</span>
+      </div>
+      <div style="background: #DDF1E6; border: 1px solid #B9E0CB; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 13px; color: #0B6B4F; font-weight: 700">3 · Send</span>
+        <span style="font-size: 22px; font-weight: 700; color: #0B6B4F">1 email</span>
+        <span style="font-size: 12px; color: #24503F">approved and ready</span>
+      </div>
+    </div>
+
+    <section aria-label="Leads table" style="background: #FFFFFF; border-radius: 14px; border: 1px solid #E3E5DF; display: flex; flex-direction: column; flex-grow: 1; min-height: 0; overflow: hidden">
+      <div style="display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-bottom: 1px solid #ECEEE9">
+        <span style="font-size: 13px; color: #4A5160; flex-grow: 1">2 of 2 selected</span>
+        <button style="height: 38px; padding: 0 14px; border-radius: 9px; border: 1px solid #DDE0DA; background: #FFFFFF; font: inherit; font-size: 13px; font-weight: 600; color: #12151C; cursor: pointer">Edit</button>
+        <button style="height: 38px; padding: 0 14px; border-radius: 9px; border: 1px solid #DDE0DA; background: #FFFFFF; font: inherit; font-size: 13px; font-weight: 600; color: #12151C; cursor: pointer">Generate drafts</button>
+        <button style="height: 38px; padding: 0 14px; border-radius: 9px; border: none; background: {{accent}}; font: inherit; font-size: 13px; font-weight: 600; color: #FFFFFF; cursor: pointer">Send emails</button>
+      </div>
+      <div style="display: grid; grid-template-columns: 48px 2.2fr 2fr 2.4fr 1fr 1.4fr; padding: 0 18px; height: 40px; align-items: center; color: #5B6270; font-size: 12px; font-weight: 500; background: #EEF4F0; border-bottom: 1px solid #DCE8E0">
+        <span></span><span>Company</span><span>Contact</span><span>Email</span><span>Industry</span><span>Draft</span>
+      </div>
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="2">
+        <div style="display: grid; grid-template-columns: 48px 2.2fr 2fr 2.4fr 1fr 1.4fr; padding: 0 18px; height: 62px; align-items: center; border-bottom: 1px solid #E3EDE7; background: #E0F1E8">
+          <input type="checkbox" aria-label="Select {{r.company}}" checked="{{ true }}" style="width: 16px; height: 16px; accent-color: #0F7B5F">
+          <span style="font-weight: 600; font-size: 14px">{{r.company}}</span>
+          <div style="display: flex; flex-direction: column">
+            <span style="font-size: 14px; font-weight: 500">{{r.contact}}</span>
+            <span style="font-size: 12px; color: #5B6270">{{r.role}}</span>
+          </div>
+          <span style="font-size: 13px; color: #3A404C">{{r.email}}</span>
+          <span style="font-size: 13px; color: #3A404C">{{r.industry}}</span>
+          <span style="{{r.chip}}">{{r.draft}}</span>
+        </div>
+      </sc-for>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#0F7B5F","options":["#0F7B5F","#2B5BD7","#B4532A"]},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#0F7B5F';
+    const railBase = 'width: 42px; height: 42px; border-radius: 11px; display: flex; align-items: center; justify-content: center; text-decoration: none;';
+    const rail = [
+      ['Dashboard', 'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z'],
+      ['Leads', 'M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6M22 19v-1a4 4 0 0 0-3-3.87M16 4.13a3 3 0 0 1 0 5.74'],
+      ['Import CSV', 'M12 3v12M7 10l5 5 5-5M4 19h16'],
+      ['Export', 'M12 15V3M7 8l5-5 5 5M4 19h16'],
+      ['Workspace settings', 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4']
+    ].map(([label, d]) => ({ label, d, style: railBase + (label === 'Leads' ? ' background: #1E5848; color: #FFFFFF;' : ' color: #A9CBBE;') }));
+    const viewDefs = [
+      ['All leads', 6, '#12151C'], ['To qualify', 3, '#9AA3B2'], ['Ready for outreach', 2, '#3D6BD6'],
+      ['Contacted', 1, '#D99A2B'], ['Closed won', 0, '#0F7B5F'], ['Closed lost', 0, '#B42318'], ['Archived', 0, '#C9CDD3']
+    ];
+    const views = viewDefs.map(([label, count, color]) => ({ label, count,
+      dot: 'width: 8px; height: 8px; border-radius: 50%; background: ' + color + ';',
+      style: 'display: flex; align-items: center; gap: 10px; padding: 0 10px; height: 38px; border-radius: 9px; text-decoration: none; font-size: 14px;' +
+        (label === 'Ready for outreach' ? ' background: #FFFFFF; color: #12151C; font-weight: 600; box-shadow: 0 1px 2px rgba(18,21,28,0.10), 0 0 0 1px #E3E5DF;' : ' color: #22352D; font-weight: 500;') }));
+    const industries = [{ label: 'Tech', count: 4 }, { label: 'Food', count: 1 }, { label: 'Not set', count: 1 }];
+    const rows = [
+      { company: 'Acme Robotics', contact: 'Sara Malik', role: 'CTO', email: 'sara.malik@acmerobotics.example', industry: 'Tech', draft: 'Approved',
+        chip: 'justify-self: start; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #E3F4EC; color: #0B6B4F;' },
+      { company: 'Blue Lake Foods, Ltd', contact: 'Omar Farooq', role: 'Procurement Head', email: 'omar@bluelake.example', industry: 'Food', draft: 'Not generated',
+        chip: 'justify-self: start; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #EEF0F3; color: #3D4452;' }
+    ];
+    return { accent, rail, views, industries, rows };
+  }
+}
+</script>
+</body>
+</html>

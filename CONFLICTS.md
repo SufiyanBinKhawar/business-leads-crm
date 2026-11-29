@@ -364,3 +364,13 @@ Other fixed decisions (from the deliverables, not gaps):
 - **Diagram impact:** none.
 - **Agreed by:** Sufiyan (2026-11-26), Ismail (2026-11-26 - verbal approval given in person, recorded by Sufiyan; GitHub confirmation to follow)
 - **Resolution:** merged in PR #9 (Ismail approved in person).
+
+### S-007 · OWNERSHIP-EXCEPTION · Status: OPEN
+- **Date:** 2026-11-29
+- **Raised by:** Sufiyan
+- **Files:** docs/ui-mockups/** (new folder; no existing file changed)
+- **Problem:** Ismail asked for redesign ideas for the UI. `docs/**` is shared (WORK_DIVISION.md §2).
+- **Proposal:** add the mockup sources and a README only, so both can review the directions before any UI change.
+- **Diagram impact:** none.
+- **Agreed by:** Sufiyan (2026-11-29), Ismail ( )
+- **Resolution:** PR from `bl/ui-mockups`; merge after Ismail's approval.
