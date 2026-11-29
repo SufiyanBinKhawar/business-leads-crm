@@ -288,6 +288,22 @@ Other fixed decisions (from the deliverables, not gaps):
 - **Follow-up (2026-11-29, Ismail):** **Agreed by:** Ismail (2026-11-29), Sufiyan (2026-11-29 - approval given to
   Ismail, recorded by Ismail; GitHub confirmation to follow). Status → AGREED.
 
+### I-008 · OWNERSHIP-EXCEPTION · Status: DONE
+- **Date:** 2026-11-30
+- **Raised by:** Ismail
+- **Files:** none of Sufiyan's (sign-off record + UI work in Ismail's own files)
+- **Problem:** S-007 (Sufiyan's UI mockups in `docs/ui-mockups/**`, branch `bl/ui-mockups`) waits for my signature.
+- **Proposal:** this entry is that signature. I chose direction **A3 "Rail + saved views"** and built it in my own UI
+  files: `app.css`, `main_shell.fxml` + `MainShellViewController` (icon rail), `leads.fxml` + `LeadsViewController`
+  (saved views and industries panel, page header with search, 1-2-3 outreach strip, restyled table with stage chips).
+  Every saved view is `LeadController.filterLeads(new LeadFilter(...))`, so there is no backend or D5 change.
+  **Simplified, as the mockup README suggested:** the Leads list doesn't load drafts, so the 1-2-3 strip shows
+  stage counts (qualified leads, "open a lead" to review, contacted so far) instead of per-lead draft counts, and
+  the table shows a Stage column instead of a Draft column. Font: Segoe UI (no bundled font file).
+- **Diagram impact:** none (UI only).
+- **Agreed by:** Ismail (2026-11-30) confirms S-007.
+- **Resolution:** branch `ui/a3-redesign`. Conformance, architecture and `mvn verify` (86 tests) pass.
+
 ---
 
 ## §B — Sufiyan's entries
