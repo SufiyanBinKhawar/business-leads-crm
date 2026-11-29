@@ -1,26 +1,54 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- OWNER: Ismail. fx:id / onAction names must match MainShellViewController exactly. -->
-<?import javafx.geometry.Insets?>
+<!-- OWNER: Ismail. fx:id / onAction names must match MainShellViewController exactly.
+     A3 design: dark-green icon rail (Sufiyan's mockups, CONFLICTS.md S-007). Icons are stroke paths (24x24). -->
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.SVGPath?>
+<?import javafx.scene.text.Text?>
+<?import javafx.scene.text.TextFlow?>
 
 <BorderPane xmlns:fx="http://javafx.com/fxml"
             fx:controller="com.blms.ui.controller.MainShellViewController"
-            prefWidth="1100" prefHeight="700">
+            prefWidth="1280" prefHeight="800">
     <left>
-        <VBox styleClass="sidebar" spacing="6">
-            <padding><Insets top="20" right="14" bottom="20" left="14"/></padding>
-            <Label text="Business Leads CRM" styleClass="sidebar-brand"/>
-            <Label fx:id="userLabel" styleClass="sidebar-user"/>
-            <Separator styleClass="sidebar-divider"/>
-            <Button text="Dashboard" onAction="#onDashboard" styleClass="nav-button" maxWidth="Infinity"/>
-            <Button text="Leads" onAction="#onLeads" styleClass="nav-button" maxWidth="Infinity"/>
-            <Button text="Import CSV" onAction="#onImportCsv" styleClass="nav-button" maxWidth="Infinity"/>
-            <Button text="Export" onAction="#onExport" styleClass="nav-button" maxWidth="Infinity"/>
-            <Button fx:id="workspaceSettingsButton" text="Workspace Settings" onAction="#onWorkspaceSettings" styleClass="nav-button" maxWidth="Infinity"/>
+        <VBox styleClass="rail" alignment="TOP_CENTER" spacing="6">
+            <TextFlow textAlignment="CENTER">
+                <Text text="BL" styleClass="brand-mark"/>
+                <Text text="." styleClass="brand-dot"/>
+            </TextFlow>
+            <Region minHeight="22" maxHeight="22"/>
+
+            <Button fx:id="dashboardButton" onAction="#onDashboard" styleClass="rail-button">
+                <graphic><SVGPath styleClass="icon" content="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/></graphic>
+                <tooltip><Tooltip text="Dashboard"/></tooltip>
+            </Button>
+            <Button fx:id="leadsButton" onAction="#onLeads" styleClass="rail-button">
+                <graphic><SVGPath styleClass="icon" content="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6M22 19v-1a4 4 0 0 0-3-3.87M16 4.13a3 3 0 0 1 0 5.74"/></graphic>
+                <tooltip><Tooltip text="Leads"/></tooltip>
+            </Button>
+            <Button fx:id="importButton" onAction="#onImportCsv" styleClass="rail-button">
+                <graphic><SVGPath styleClass="icon" content="M12 3v12M7 10l5 5 5-5M4 19h16"/></graphic>
+                <tooltip><Tooltip text="Import CSV"/></tooltip>
+            </Button>
+            <Button fx:id="exportButton" onAction="#onExport" styleClass="rail-button">
+                <graphic><SVGPath styleClass="icon" content="M12 15V3M7 8l5-5 5 5M4 19h16"/></graphic>
+                <tooltip><Tooltip text="Export"/></tooltip>
+            </Button>
+            <Button fx:id="workspaceSettingsButton" onAction="#onWorkspaceSettings" styleClass="rail-button">
+                <graphic><SVGPath styleClass="icon" content="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/></graphic>
+                <tooltip><Tooltip text="Workspace settings"/></tooltip>
+            </Button>
+
             <Region VBox.vgrow="ALWAYS"/>
-            <Separator styleClass="sidebar-divider"/>
-            <Button text="Logout" onAction="#onLogout" styleClass="nav-button, logout-button" maxWidth="Infinity"/>
+
+            <Button onAction="#onLogout" styleClass="rail-button, logout">
+                <graphic><SVGPath styleClass="icon" content="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></graphic>
+                <tooltip><Tooltip text="Log out"/></tooltip>
+            </Button>
+            <Region minHeight="6" maxHeight="6"/>
+            <Label fx:id="userLabel" styleClass="avatar">
+                <tooltip><Tooltip fx:id="userTooltip"/></tooltip>
+            </Label>
         </VBox>
     </left>
     <center>

@@ -7,14 +7,16 @@ import com.blms.domain.Contact;
 import com.blms.domain.Lead;
 import com.blms.domain.PipelineStatus;
 import com.blms.dto.LeadFilter;
+import com.blms.exception.BlmsException;
 import com.blms.ui.navigation.SceneManager;
 import com.blms.ui.navigation.View;
 import com.blms.ui.util.AlertHelper;
 import com.blms.ui.util.FxAsync;
-import com.blms.exception.BlmsException;
+import javafx.animation.PauseTransition;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
@@ -22,35 +24,68 @@ import javafx.collections.ObservableList;
 import javafx.concurrent.Service;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
-import javafx.scene.control.CheckBox;
-import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.SelectionMode;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
-import javafx.util.StringConverter;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Circle;
+import javafx.util.Duration;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
 
 /**
- * OWNER: Ismail. UC06 Manage Existing Leads screen.
- * Talks ONLY to D5 controllers from AppContext; reads domain objects via getters only.
+ * OWNER: Ismail. UC06 Manage Existing Leads screen, A3 design "Rail + saved views" (Sufiyan's mockups,
+ * CONFLICTS.md S-007). Each saved view and industry is a LeadController.filterLeads(new LeadFilter(...)) call
+ * (UC06 SSD), so no backend change was needed. Talks ONLY to D5 controllers from AppContext; reads domain objects
+ * via getters only (rule R3).
  */
 public class LeadsViewController {
 
+    /** One entry of the "Views" list: a saved LeadFilter (status / archived) with a title for the page header. */
+    private record SavedView(String label, String subtitle, PipelineStatus status, boolean archived, String dot) { }
+
+    private static final List<SavedView> VIEWS = List.of(
+            new SavedView("All leads", "Every active prospect in the pipeline, from discovery to closed deals.",
+                    null, false, "#12151C"),
+            new SavedView("To qualify", "Discovered leads. Open one and move it to Qualified when it fits your ICP.",
+                    PipelineStatus.DISCOVERED, false, "#9AA3B2"),
+            new SavedView("Ready for outreach", "Qualified leads. Generate drafts, review them, then send.",
+                    PipelineStatus.QUALIFIED, false, "#3D6BD6"),
+            new SavedView("Contacted", "Leads that received an email. Log replies and move them on.",
+                    PipelineStatus.CONTACTED, false, "#D99A2B"),
+            new SavedView("Closed won", "Deals you won.", PipelineStatus.CLOSED_WON, false, "#0F7B5F"),
+            new SavedView("Closed lost", "Deals that did not work out.", PipelineStatus.CLOSED_LOST, false, "#B42318"),
+            new SavedView("Archived", "Archived (soft-deleted) leads. Open one to see its history.",
+                    null, true, "#C9CDD3"));
+    private static final String NOT_SET = "Not set";
+
+    @FXML private VBox viewsBox;
+    @FXML private VBox industriesBox;
+    @FXML private Label viewTitle;
+    @FXML private Label viewSubtitle;
     @FXML private TextField searchField;
-    @FXML private TextField industryFilter;
-    @FXML private ComboBox<PipelineStatus> statusFilter;
-    @FXML private CheckBox showArchivedCheck;
-    @FXML private Button applyFilterButton;
-    @FXML private Button clearFilterButton;
     @FXML private ProgressIndicator loadingIndicator;
+    @FXML private HBox workflowBox;
+    @FXML private Label stepOneValue;
+    @FXML private Label stepThreeValue;
 
     @FXML private Button addLeadButton;
+    @FXML private Button clearFilterButton;
     @FXML private Button editLeadButton;
     @FXML private Button generateDraftsButton;
     @FXML private Button sendEmailsButton;
@@ -62,208 +97,321 @@ public class LeadsViewController {
     private OutreachController outreachController;
     /** True while a UC09/UC11 background job runs: blocks a second click (no duplicate generation or sending). */
     private final BooleanProperty batchRunning = new SimpleBooleanProperty(false);
+    private final PauseTransition searchDelay = new PauseTransition(Duration.millis(300));
+
+    private SavedView currentView = VIEWS.get(0);
+    /** Industry chosen in the panel (null = any, NOT_SET = leads without an industry). */
+    private String currentIndustry;
+    private final List<Button> viewButtons = new ArrayList<>();
+    private final List<Label> viewCounts = new ArrayList<>();
 
     @FXML
     private void initialize() {
         leadController = AppContext.get().leadController();
         outreachController = AppContext.get().outreachController();
 
-        setupFilterControls();
+        buildViewsPanel();
         setupTable();
         setupToolbarBindings();
+        searchDelay.setOnFinished(e -> onApplyFilter());
+        searchField.textProperty().addListener((obs, old, now) -> searchDelay.playFromStart());
 
+        selectView(VIEWS.get(0));
+    }
+
+    // ------------------------------------------------------------------ views panel
+
+    private void buildViewsPanel() {
+        for (SavedView view : VIEWS) {
+            Label count = new Label();
+            count.getStyleClass().add("view-count");
+            Button b = panelItem(view.label(), view.dot(), count);
+            b.setOnAction(e -> selectView(view));
+            viewButtons.add(b);
+            viewCounts.add(count);
+            viewsBox.getChildren().add(b);
+        }
+    }
+
+    /** A full-width panel row: [dot] label ........ count. */
+    private static Button panelItem(String text, String dot, Label count) {
+        HBox row = new HBox(10);
+        row.setAlignment(Pos.CENTER_LEFT);
+        if (dot != null) {
+            row.getChildren().add(new Circle(4, Color.web(dot)));
+        }
+        Label label = new Label(text);
+        label.getStyleClass().add("view-label");
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        row.getChildren().addAll(label, spacer, count);
+        Button b = new Button();
+        b.setGraphic(row);
+        b.getStyleClass().add("view-item");
+        b.setMaxWidth(Double.MAX_VALUE);
+        row.prefWidthProperty().bind(b.widthProperty().subtract(22));
+        return b;
+    }
+
+    private void selectView(SavedView view) {
+        currentView = view;
+        for (int i = 0; i < VIEWS.size(); i++) {
+            viewButtons.get(i).getStyleClass().remove("active");
+            if (VIEWS.get(i) == view) {
+                viewButtons.get(i).getStyleClass().add("active");
+            }
+        }
+        viewTitle.setText(view.label());
+        viewSubtitle.setText(view.subtitle());
+        workflowBox.setVisible(view.status() == PipelineStatus.QUALIFIED);
         onApplyFilter();
     }
 
-    private void setupFilterControls() {
-        statusFilter.getItems().add(null); // null represents "All Stages"
-        statusFilter.getItems().addAll(PipelineStatus.values());
-        statusFilter.setConverter(new StringConverter<>() {
-            @Override
-            public String toString(PipelineStatus status) {
-                return status == null ? "All Stages" : status.name();
-            }
-
-            @Override
-            public PipelineStatus fromString(String string) {
-                return null;
-            }
-        });
-        statusFilter.getSelectionModel().selectFirst();
+    private void selectIndustry(String industry) {
+        currentIndustry = industry != null && industry.equals(currentIndustry) ? null : industry;   // click again = off
+        onApplyFilter();
     }
+
+    /** Counts per view and per industry, from one filterLeads call that includes archived leads. */
+    private void updateCounts(List<Lead> everything) {
+        Map<String, Integer> industries = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        for (int i = 0; i < VIEWS.size(); i++) {
+            SavedView v = VIEWS.get(i);
+            long n = everything.stream().filter(l -> inView(l, v)).count();
+            viewCounts.get(i).setText(String.valueOf(n));
+        }
+        for (Lead l : everything) {
+            if (!l.isArchived()) {
+                industries.merge(industryOf(l), 1, Integer::sum);
+            }
+        }
+        long qualified = everything.stream().filter(l -> !l.isArchived() && l.getStatus() == PipelineStatus.QUALIFIED)
+                .count();
+        long contacted = everything.stream().filter(l -> !l.isArchived() && l.getStatus() == PipelineStatus.CONTACTED)
+                .count();
+        stepOneValue.setText(qualified + (qualified == 1 ? " qualified lead" : " qualified leads"));
+        stepThreeValue.setText(contacted + " contacted so far");
+
+        industriesBox.getChildren().clear();
+        industries.forEach((name, n) -> {
+            Label count = new Label(String.valueOf(n));
+            count.getStyleClass().add("view-count");
+            Button b = panelItem(name, null, count);
+            b.getStyleClass().add("industry-item");
+            if (name.equalsIgnoreCase(String.valueOf(currentIndustry))) {
+                b.getStyleClass().add("active");
+            }
+            b.setOnAction(e -> selectIndustry(name));
+            industriesBox.getChildren().add(b);
+        });
+    }
+
+    private static boolean inView(Lead l, SavedView v) {
+        if (v.archived()) {
+            return l.isArchived();
+        }
+        return !l.isArchived() && (v.status() == null || v.status() == l.getStatus());
+    }
+
+    private static String industryOf(Lead l) {
+        return l.getIndustry() == null || l.getIndustry().isBlank() ? NOT_SET : l.getIndustry().trim();
+    }
+
+    // ------------------------------------------------------------------ table
 
     private void setupTable() {
         leadsTable.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
-
-        Label emptyLabel = new Label("No leads found");
+        Label emptyLabel = new Label("No leads in this view");
         emptyLabel.getStyleClass().add("hint");
         leadsTable.setPlaceholder(emptyLabel);
 
-        // Columns: company name, primary contact, email, phone, industry, status, created date
         TableColumn<Lead, String> companyCol = new TableColumn<>("Company");
         companyCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().getCompanyName()));
-        companyCol.setPrefWidth(170);
+        companyCol.setCellFactory(c -> styledCell("cell-strong"));
+        companyCol.setPrefWidth(200);
 
-        TableColumn<Lead, String> contactCol = new TableColumn<>("Primary Contact");
-        contactCol.setCellValueFactory(d -> {
-            Lead lead = d.getValue();
-            if (lead == null || lead.getContacts().isEmpty()) {
-                return new SimpleStringProperty("");
+        TableColumn<Lead, Contact> contactCol = new TableColumn<>("Contact");
+        contactCol.setCellValueFactory(d -> new SimpleObjectProperty<>(
+                d.getValue().getContacts().isEmpty() ? null : d.getValue().getPrimaryContact()));
+        contactCol.setCellFactory(c -> new TableCell<>() {
+            @Override
+            protected void updateItem(Contact contact, boolean empty) {
+                super.updateItem(contact, empty);
+                setText(null);
+                if (empty || contact == null) {
+                    setGraphic(null);
+                    return;
+                }
+                Label name = new Label(contact.getFullName() == null ? "" : contact.getFullName());
+                name.setStyle("-fx-font-size: 14px;");
+                VBox box = new VBox(1, name);
+                if (contact.getJobRole() != null && !contact.getJobRole().isBlank()) {
+                    Label role = new Label(contact.getJobRole());
+                    role.getStyleClass().add("cell-muted");
+                    box.getChildren().add(role);
+                }
+                box.setAlignment(Pos.CENTER_LEFT);
+                setGraphic(box);
             }
-            Contact c = lead.getPrimaryContact();
-            return new SimpleStringProperty(c != null && c.getFullName() != null ? c.getFullName() : "");
         });
-        contactCol.setPrefWidth(150);
+        contactCol.setPrefWidth(190);
 
         TableColumn<Lead, String> emailCol = new TableColumn<>("Email");
         emailCol.setCellValueFactory(d -> {
             Lead lead = d.getValue();
-            if (lead == null || lead.getContacts().isEmpty()) {
-                return new SimpleStringProperty("");
-            }
-            Contact c = lead.getPrimaryContact();
+            Contact c = lead.getContacts().isEmpty() ? null : lead.getPrimaryContact();
             return new SimpleStringProperty(c != null && c.getEmail() != null ? c.getEmail() : "");
         });
-        emailCol.setPrefWidth(180);
-
-        TableColumn<Lead, String> phoneCol = new TableColumn<>("Phone");
-        phoneCol.setCellValueFactory(d -> {
-            String p = d.getValue().getPhone();
-            return new SimpleStringProperty(p != null ? p : "");
-        });
-        phoneCol.setPrefWidth(110);
+        emailCol.setPrefWidth(230);
 
         TableColumn<Lead, String> industryCol = new TableColumn<>("Industry");
-        industryCol.setCellValueFactory(d -> {
-            String ind = d.getValue().getIndustry();
-            return new SimpleStringProperty(ind != null ? ind : "");
-        });
-        industryCol.setPrefWidth(120);
+        industryCol.setCellValueFactory(d -> new SimpleStringProperty(
+                d.getValue().getIndustry() == null ? "" : d.getValue().getIndustry()));
+        industryCol.setPrefWidth(110);
 
-        TableColumn<Lead, String> statusCol = new TableColumn<>("Status");
-        statusCol.setCellValueFactory(d -> {
-            PipelineStatus s = d.getValue().getStatus();
-            return new SimpleStringProperty(s != null ? s.name() : "");
+        TableColumn<Lead, Lead> stageCol = new TableColumn<>("Stage");
+        stageCol.setCellValueFactory(d -> new SimpleObjectProperty<>(d.getValue()));
+        stageCol.setCellFactory(c -> new TableCell<>() {
+            @Override
+            protected void updateItem(Lead lead, boolean empty) {
+                super.updateItem(lead, empty);
+                setText(null);
+                if (empty || lead == null || lead.getStatus() == null) {
+                    setGraphic(null);
+                    return;
+                }
+                String key = lead.isArchived() ? "archived" : lead.getStatus().name().toLowerCase(Locale.ROOT);
+                Label chip = new Label(lead.isArchived() ? "Archived" : stageName(lead.getStatus()));
+                chip.getStyleClass().addAll("chip", "chip-" + key);
+                setGraphic(chip);
+            }
         });
-        statusCol.setPrefWidth(110);
+        stageCol.setPrefWidth(120);
 
         TableColumn<Lead, String> createdCol = new TableColumn<>("Created");
         createdCol.setCellValueFactory(d -> {
             var dt = d.getValue().getCreatedAt();
             return new SimpleStringProperty(dt != null ? dt.toLocalDate().toString() : "");
         });
+        createdCol.setCellFactory(c -> styledCell("cell-muted"));
         createdCol.setPrefWidth(100);
 
-        TableColumn<Lead, String> archivedCol = new TableColumn<>("Archived");
-        archivedCol.setCellValueFactory(d -> new SimpleStringProperty(d.getValue().isArchived() ? "Yes" : "No"));
-        archivedCol.setPrefWidth(75);
+        leadsTable.getColumns().setAll(List.of(companyCol, contactCol, emailCol, industryCol, stageCol, createdCol));
+        leadsTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
 
-        leadsTable.getColumns().setAll(companyCol, contactCol, emailCol, phoneCol, industryCol, statusCol, createdCol, archivedCol);
-        leadsTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);   // all columns fit, Status always visible
-
-        // Row factory: double click to open detail + .row-archived style for archived rows
+        // Row factory: double click opens the lead profile; archived rows are greyed.
         leadsTable.setRowFactory(tv -> {
             TableRow<Lead> row = new TableRow<>() {
                 @Override
                 protected void updateItem(Lead lead, boolean empty) {
                     super.updateItem(lead, empty);
-                    if (empty || lead == null) {
-                        getStyleClass().remove("row-archived");
-                    } else if (lead.isArchived()) {
-                        if (!getStyleClass().contains("row-archived")) {
-                            getStyleClass().add("row-archived");
-                        }
-                    } else {
-                        getStyleClass().remove("row-archived");
+                    getStyleClass().remove("row-archived");
+                    if (!empty && lead != null && lead.isArchived()) {
+                        getStyleClass().add("row-archived");
                     }
                 }
             };
-
             row.setOnMouseClicked(event -> {
                 if (event.getClickCount() == 2 && !row.isEmpty()) {
                     openLeadDetail(row.getItem());
                 }
             });
-
             return row;
         });
     }
 
+    private static TableCell<Lead, String> styledCell(String styleClass) {
+        TableCell<Lead, String> cell = new TableCell<>() {
+            @Override
+            protected void updateItem(String value, boolean empty) {
+                super.updateItem(value, empty);
+                setText(empty ? null : value);
+            }
+        };
+        cell.getStyleClass().add(styleClass);
+        return cell;
+    }
+
+    private static String stageName(PipelineStatus s) {
+        String n = s.name().replace('_', ' ').toLowerCase(Locale.ROOT);
+        return Character.toUpperCase(n.charAt(0)) + n.substring(1);
+    }
+
     private void setupToolbarBindings() {
         ObservableList<Lead> selected = leadsTable.getSelectionModel().getSelectedItems();
-
         // Edit enabled only when exactly 1 row is selected
         editLeadButton.disableProperty().bind(Bindings.size(selected).isNotEqualTo(1));
-
         // Generate / Send enabled only when 1+ rows are selected and no batch job is already running
         generateDraftsButton.disableProperty().bind(Bindings.isEmpty(selected).or(batchRunning));
         sendEmailsButton.disableProperty().bind(Bindings.isEmpty(selected).or(batchRunning));
-
-        selected.addListener((ListChangeListener<Lead>) c -> {
-            int size = selected.size();
-            if (size == 0) {
-                selectionCountLabel.setText("");
-            } else if (size == 1) {
-                selectionCountLabel.setText("1 lead selected");
-            } else {
-                selectionCountLabel.setText(size + " leads selected");
-            }
-        });
+        selected.addListener((ListChangeListener<Lead>) c -> updateSelectionLabel());
+        leadsTable.itemsProperty().addListener((obs, old, now) -> updateSelectionLabel());
     }
 
+    private void updateSelectionLabel() {
+        int total = leadsTable.getItems() == null ? 0 : leadsTable.getItems().size();
+        int size = leadsTable.getSelectionModel().getSelectedItems().size();
+        String filter = currentIndustry == null ? "" : "  ·  industry: " + currentIndustry;
+        selectionCountLabel.setText((size == 0 ? total + (total == 1 ? " lead" : " leads")
+                : size + " of " + total + " selected") + filter);
+    }
+
+    // ------------------------------------------------------------------ loading (UC06 filterLeads)
+
     /**
-     * UC06 SSD filterLeads(new LeadFilter(industry, status, search, showArchived)).
-     * Loads asynchronously off the JavaFX thread via Service.
+     * UC06 SSD filterLeads(new LeadFilter(industry, status, search, showArchived)), off the JavaFX thread.
+     * First an "everything" call for the panel counts, then the current view's own filter (so the controller's
+     * currentFilter - used by saveLeadChanges - is the view the user sees).
      */
     @FXML
     private void onApplyFilter() {
-        String industry = industryFilter.getText() != null && !industryFilter.getText().isBlank()
-                ? industryFilter.getText().trim() : null;
-        PipelineStatus status = statusFilter.getValue();
         String search = searchField.getText() != null && !searchField.getText().isBlank()
                 ? searchField.getText().trim() : null;
-        boolean includeArchived = showArchivedCheck.isSelected();
+        String industry = currentIndustry == null || NOT_SET.equals(currentIndustry) ? null : currentIndustry;
+        SavedView view = currentView;
+        LeadFilter filter = new LeadFilter(industry, view.status(), search, view.archived());
+        boolean notSet = NOT_SET.equals(currentIndustry);
 
-        LeadFilter filter = new LeadFilter(industry, status, search, includeArchived);
-
-        Service<List<Lead>> service = new Service<>() {
+        Service<List<List<Lead>>> task = new Service<>() {          // JavaFX Service (rule R8: no raw threads)
             @Override
-            protected Task<List<Lead>> createTask() {
+            protected Task<List<List<Lead>>> createTask() {
                 return new Task<>() {
                     @Override
-                    protected List<Lead> call() {
-                        return leadController.filterLeads(filter);
+                    protected List<List<Lead>> call() {
+                        List<Lead> everything = leadController.filterLeads(new LeadFilter(null, null, null, true));
+                        List<Lead> shown = leadController.filterLeads(filter);
+                        return List.of(everything, shown);
                     }
                 };
             }
         };
-
         loadingIndicator.visibleProperty().unbind();
-        loadingIndicator.visibleProperty().bind(service.runningProperty());
-        applyFilterButton.disableProperty().bind(service.runningProperty());
-
-        service.setOnSucceeded(e -> {
-            List<Lead> results = service.getValue();
-            leadsTable.setItems(FXCollections.observableArrayList(results != null ? results : List.of()));
+        loadingIndicator.visibleProperty().bind(task.runningProperty());
+        task.setOnSucceeded(e -> {
+            List<Lead> everything = task.getValue().get(0);
+            List<Lead> shown = task.getValue().get(1).stream()
+                    .filter(l -> inView(l, view))
+                    .filter(l -> !notSet || NOT_SET.equals(industryOf(l)))
+                    .toList();
+            updateCounts(everything);
+            leadsTable.setItems(FXCollections.observableArrayList(shown));
         });
-
-        service.setOnFailed(e -> {
-            Throwable ex = service.getException();
-            AlertHelper.error(ex);
+        task.setOnFailed(e -> {
+            AlertHelper.error(task.getException());
             leadsTable.setItems(FXCollections.observableArrayList());
         });
-
-        service.start();
+        task.start();
     }
 
     @FXML
     private void onClearFilter() {
+        currentIndustry = null;
         searchField.clear();
-        industryFilter.clear();
-        statusFilter.getSelectionModel().selectFirst();
-        showArchivedCheck.setSelected(false);
-        onApplyFilter();
+        searchDelay.stop();                                   // clear() would otherwise reload a second time
+        selectView(VIEWS.get(0));
     }
+
+    // ------------------------------------------------------------------ actions (unchanged behaviour)
 
     /** UC03 SSD requestNewLeadForm(): open View.LEAD_FORM dialog in add mode. */
     @FXML
@@ -377,8 +525,8 @@ public class LeadsViewController {
 
     private void resetBatchUi() {
         batchRunning.set(false);
-        generateDraftsButton.setText("Generate Drafts");
-        sendEmailsButton.setText("Send Emails");
+        generateDraftsButton.setText("Generate drafts");
+        sendEmailsButton.setText("Send emails");
         loadingIndicator.setVisible(false);
     }
 }

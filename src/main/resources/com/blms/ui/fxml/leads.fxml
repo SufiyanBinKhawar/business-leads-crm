@@ -1,45 +1,78 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- OWNER: Ismail. fx:id / onAction names must match LeadsViewController exactly. -->
+<!-- OWNER: Ismail. fx:id / onAction names must match LeadsViewController exactly.
+     A3 design "Rail + saved views" (Sufiyan's mockups, CONFLICTS.md S-007): saved-views panel, page header with
+     search, 1-2-3 outreach workflow, leads table card. Every view is a LeadController.filterLeads(LeadFilter) call. -->
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.SVGPath?>
 
-<VBox xmlns:fx="http://javafx.com/fxml"
-      fx:controller="com.blms.ui.controller.LeadsViewController"
-      spacing="16">
-    <padding><Insets top="20" right="24" bottom="20" left="24"/></padding>
+<HBox xmlns:fx="http://javafx.com/fxml"
+      fx:controller="com.blms.ui.controller.LeadsViewController">
 
-    <VBox spacing="4">
-        <Label text="Lead Pipeline Management" styleClass="title"/>
-        <Label text="Search, filter, track and trigger outreach for prospects across pipeline stages" styleClass="subtitle"/>
-    </VBox>
-
-    <VBox styleClass="card" spacing="14">
-        <!-- Filter Bar -->
-        <HBox spacing="10" alignment="CENTER_LEFT">
-            <TextField fx:id="searchField" promptText="Search keyword / name..." HBox.hgrow="ALWAYS" minWidth="140" onAction="#onApplyFilter"/>
-            <TextField fx:id="industryFilter" promptText="Industry" prefWidth="130" minWidth="100" onAction="#onApplyFilter"/>
-            <ComboBox fx:id="statusFilter" prefWidth="140" minWidth="120"/>
-            <CheckBox fx:id="showArchivedCheck" text="Show archived" minWidth="-Infinity" onAction="#onApplyFilter"/>
-            <Button fx:id="applyFilterButton" text="Apply" minWidth="-Infinity" onAction="#onApplyFilter" styleClass="primary-button"/>
-            <Button fx:id="clearFilterButton" text="Clear" minWidth="-Infinity" onAction="#onClearFilter"/>
-            <ProgressIndicator fx:id="loadingIndicator" visible="false" managed="${loadingIndicator.visible}" prefWidth="20" prefHeight="20"/>
-        </HBox>
-
-        <Separator/>
-
-        <!-- Action Toolbar -->
-        <HBox spacing="10" alignment="CENTER_LEFT">
-            <Button fx:id="addLeadButton" text="Add Lead" minWidth="-Infinity" onAction="#onAddLead" styleClass="primary-button"/>
-            <Button fx:id="editLeadButton" text="Edit Lead" minWidth="-Infinity" onAction="#onEditLead"/>
-            <Separator orientation="VERTICAL"/>
-            <Button fx:id="generateDraftsButton" text="Generate Drafts" minWidth="-Infinity" onAction="#onGenerateDrafts"/>
-            <Button fx:id="sendEmailsButton" text="Send Emails" minWidth="-Infinity" onAction="#onSendEmails"/>
+    <!-- Saved views panel -->
+    <VBox styleClass="views-panel" spacing="2">
+        <HBox alignment="CENTER_LEFT" spacing="8">
+            <padding><Insets left="10" right="10" bottom="12"/></padding>
+            <Label text="Leads" styleClass="views-title"/>
             <Region HBox.hgrow="ALWAYS"/>
-            <Label fx:id="selectionCountLabel" styleClass="hint"/>
+            <Button fx:id="addLeadButton" onAction="#onAddLead" styleClass="icon-button">
+                <graphic><SVGPath styleClass="icon" content="M12 5v14M5 12h14"/></graphic>
+                <tooltip><Tooltip text="Add lead (UC03)"/></tooltip>
+            </Button>
+        </HBox>
+        <Label text="Views" styleClass="views-section"/>
+        <VBox fx:id="viewsBox" spacing="2"/>
+        <Label text="Industries" styleClass="views-section"/>
+        <VBox fx:id="industriesBox" spacing="2"/>
+    </VBox>
+
+    <!-- Main column -->
+    <VBox styleClass="leads-main" spacing="20" HBox.hgrow="ALWAYS" minWidth="0">
+        <HBox alignment="BOTTOM_LEFT" spacing="16">
+            <VBox spacing="6" HBox.hgrow="ALWAYS" minWidth="0">
+                <Label fx:id="viewTitle" styleClass="page-title"/>
+                <Label fx:id="viewSubtitle" styleClass="subtitle" wrapText="true"/>
+            </VBox>
+            <ProgressIndicator fx:id="loadingIndicator" visible="false" managed="${loadingIndicator.visible}"
+                               prefWidth="22" prefHeight="22"/>
+            <HBox styleClass="search-box" alignment="CENTER_LEFT" spacing="6" prefWidth="280" minWidth="200">
+                <SVGPath styleClass="icon" content="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-4-4"/>
+                <TextField fx:id="searchField" promptText="Search in this view" HBox.hgrow="ALWAYS"
+                           onAction="#onApplyFilter"/>
+            </HBox>
         </HBox>
 
-        <!-- Leads Table -->
-        <TableView fx:id="leadsTable" VBox.vgrow="ALWAYS" prefHeight="450"/>
+        <!-- 1-2-3 outreach workflow: shown in the "Ready for outreach" view -->
+        <HBox fx:id="workflowBox" spacing="14" managed="${workflowBox.visible}">
+            <VBox styleClass="step-card, step-blue" spacing="4" HBox.hgrow="ALWAYS" maxWidth="Infinity">
+                <Label text="1 · Generate drafts" styleClass="step-title"/>
+                <Label fx:id="stepOneValue" styleClass="step-value"/>
+                <Label text="select them, then Generate drafts (UC09)" styleClass="step-hint"/>
+            </VBox>
+            <VBox styleClass="step-card, step-amber" spacing="4" HBox.hgrow="ALWAYS" maxWidth="Infinity">
+                <Label text="2 · Review and approve" styleClass="step-title"/>
+                <Label text="Open a lead" styleClass="step-value"/>
+                <Label text="double-click a row to review its draft (UC10)" styleClass="step-hint"/>
+            </VBox>
+            <VBox styleClass="step-card, step-green" spacing="4" HBox.hgrow="ALWAYS" maxWidth="Infinity">
+                <Label text="3 · Send" styleClass="step-title"/>
+                <Label fx:id="stepThreeValue" styleClass="step-value"/>
+                <Label text="select approved leads, then Send emails (UC11)" styleClass="step-hint"/>
+            </VBox>
+        </HBox>
+
+        <!-- Table card -->
+        <VBox styleClass="table-card" VBox.vgrow="ALWAYS">
+            <HBox styleClass="table-toolbar" alignment="CENTER_LEFT" spacing="10">
+                <Label fx:id="selectionCountLabel" styleClass="toolbar-count" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                <Button fx:id="clearFilterButton" text="Clear filters" minWidth="-Infinity" onAction="#onClearFilter"/>
+                <Button fx:id="editLeadButton" text="Edit" minWidth="-Infinity" onAction="#onEditLead"/>
+                <Button fx:id="generateDraftsButton" text="Generate drafts" minWidth="-Infinity" onAction="#onGenerateDrafts"/>
+                <Button fx:id="sendEmailsButton" text="Send emails" minWidth="-Infinity" onAction="#onSendEmails"
+                        styleClass="primary-button"/>
+            </HBox>
+            <TableView fx:id="leadsTable" styleClass="leads-table" VBox.vgrow="ALWAYS"/>
+        </VBox>
     </VBox>
-</VBox>
+</HBox>
