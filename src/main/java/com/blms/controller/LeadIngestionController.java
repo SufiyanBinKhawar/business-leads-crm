@@ -76,8 +76,9 @@ public class LeadIngestionController {
     /**
      * SSD/SD05 steps 1-7: runApiDiscovery() -> discoveryStarted(jobId).
      * icp = workspace.getIcp() (null -> ValidationException "Configure the workspace first" = UC05 precondition);
-     * src = new B2BApiLeadSource(b2bApiKey, icp) - or, I-004, new HunterLeadSource(hunterApiKey, icp) when only the
-     * Hunter key is set; return runner.submit(() -> runDiscovery(src)).
+     * src = new B2BApiLeadSource(b2bApiKey, icp) - or, I-004, new HunterLeadSource(hunterApiKey, icp,
+     * importer::isKnownDomain) when only the Hunter key is set (I-009: skip companies already in the CRM);
+     * return runner.submit(() -> runDiscovery(src)).
      */
     public Long runApiDiscovery() {
         IdealCustomerProfile icp = workspace.getIcp();                         // SD05 steps 2-3
@@ -89,7 +90,7 @@ public class LeadIngestionController {
         String provider;
         String operation;
         if (isBlank(b2bApiKey) && !isBlank(hunterApiKey)) {                   // I-004: alt [Hunter key only]
-            src = new HunterLeadSource(hunterApiKey, icp);                     // SD05 step 4 «create»
+            src = new HunterLeadSource(hunterApiKey, icp, importer::isKnownDomain); // SD05 step 4 «create», I-009
             provider = HUNTER_PROVIDER;
             operation = HUNTER_OPERATION;
         } else {                                                               // alt [Apollo key / offline G12]

@@ -6,6 +6,7 @@ import com.blms.domain.Workspace;
 import com.blms.dto.ImportSummary;
 import com.blms.dto.LeadData;
 import com.blms.exception.AuthenticationException;
+import com.blms.exception.ValidationException;
 import com.blms.integration.source.LeadSource;
 import com.blms.persistence.LeadRepository;
 import com.blms.util.Validator;
@@ -57,5 +58,21 @@ public class LeadImportService {
         int imported = newLeads.isEmpty() ? 0 : leads.saveAll(newLeads);
         List<Long> ids = newLeads.stream().map(Lead::getLeadId).toList();
         return new ImportSummary(imported, duplicates, invalid, ids);
+    }
+
+    /**
+     * CONFLICTS.md I-009: is a company domain already in the CRM? The same G11 check importFrom uses, asked by
+     * HunterLeadSource before it spends an API credit on that company. A domain that is not a valid email
+     * domain is treated as unknown.
+     */
+    public boolean isKnownDomain(String domain) {
+        if (domain == null || domain.isBlank()) {
+            return false;
+        }
+        try {
+            return leads.existsByEmailDomain("contact@" + domain.trim());
+        } catch (ValidationException e) {
+            return false;
+        }
     }
 }
