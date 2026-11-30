@@ -304,6 +304,61 @@ Other fixed decisions (from the deliverables, not gaps):
 - **Agreed by:** Ismail (2026-11-30) confirms S-007.
 - **Resolution:** branch `ui/a3-redesign`. Conformance, architecture and `mvn verify` (86 tests) pass.
 
+### I-009 · DESIGN-DEVIATION · Status: OPEN (for Sufiyan: owner of `integration/source/**`, `service/**`, `controller/**`)
+- **Date:** 2026-11-30
+- **Raised by:** Ismail
+- **Files:** integration/source/HunterLeadSource.java, service/LeadImportService.java,
+  controller/LeadIngestionController.java (one line), ui/controller/DashboardViewController.java (Ismail's, message
+  only); shared: scripts/d5-contract.txt, docs/DESIGN_TRACEABILITY.md (UC05 row); tests (see I-010).
+- **Problem:** UC05 with Hunter returns 0 new leads after the first run. `POST /v2/discover` asks for 10 companies,
+  and Hunter always ranks the same 10 first for one keyword. They are all in the CRM already, so the G11 duplicate
+  check skips them. Hunter's free plan refuses page 2 (tested 2026-11-30: `pagination_error` "Your current plan
+  returns only the first page of results. Use offset=0 and a limit of 100 or less"), but page 1 may hold 100.
+- **Proposal:**
+  1. `HunterLeadSource` asks `/discover` for **100** companies (free, 0 credits) and **skips every company whose
+     domain is already in the CRM before** calling `/domain-search`. It still looks up at most **10** new companies
+     per run, so a run still costs at most 10 credits. New field `knownDomain : Predicate<String>` (constructor
+     argument; the adapter stays free of persistence imports).
+  2. `LeadImportService` gets `+ isKnownDomain(domain) : boolean`, which reuses the G11 check
+     `leads.existsByEmailDomain(...)`.
+  3. `LeadIngestionController.runApiDiscovery` creates `new HunterLeadSource(hunterApiKey, icp,
+     importer::isKnownDomain)` (SD05 step 4).
+  4. UI: when a run saves 0 new leads, the result dialog says to change the target industry in Workspace Settings.
+  5. `d5-contract.txt`: `!I-009 isKnownDomain` on `LeadImportService`; `knownDomain(I-009)` on `HunterLeadSource`.
+- **Result:** each run brings the next new companies for the same industry (up to 100 per industry); changing the
+  ICP industry still gives a fresh 100. The real cap stays the free plan's 50 credits a month.
+- **Diagram impact (redraw by hand, S-9):** D5 Fig. 3: `HunterLeadSource - knownDomain`, `LeadImportService
+  + isKnownDomain(domain)`; SD05: note at step 15 "skip companies already in the CRM". D2 / D3 / D4: none.
+- **Agreed by:** Ismail (2026-11-30)
+- **Resolution:** waiting for Sufiyan.
+- **Follow-up (2026-11-30, Ismail):** Sufiyan approved I-009 and I-010 and told Ismail so. Recorded by Ismail, same
+  practice as I-004..I-007; GitHub confirmation on the PR to follow. **Agreed by:** Ismail (2026-11-30), Sufiyan
+  (2026-11-30 - approval given to Ismail, recorded by Ismail; GitHub confirmation to follow). Status → AGREED.
+- **Resolution (2026-11-30, Ismail):** implemented on `bl/hunter-skip-known` as proposed. `HunterLeadSource`:
+  `/discover` limit 100, new field `knownDomain` (two extra constructors; the old ones mean "nothing known"),
+  known companies skipped before `/domain-search`, still at most 10 lookups per run. `LeadImportService.isKnownDomain`
+  (reuses `existsByEmailDomain`). `LeadIngestionController` passes `importer::isKnownDomain`. Dashboard result dialog
+  hints to change the target industry when 0 leads are new. Tests: `HunterLeadSourceTest` (+1: known companies cost
+  no credit), `LeadImportServiceTest` (+1). Conformance, architecture and `mvn verify` (88 tests) pass.
+  **Live test (one run, ICP "Fintech"):** the 10 companies already in the CRM were skipped and 10 new leads were saved
+  (PicPay, Network International, Affirm, Worldpay, ...) in 6.8 s; Hunter credits 10 → 20 of 50.
+  **Still to do (S-9, by hand):** D5 Fig. 3 and the SD05 note. Status → DONE (code).
+
+### I-010 · OWNERSHIP-EXCEPTION · Status: OPEN
+- **Date:** 2026-11-30
+- **Raised by:** Ismail
+- **Files (Sufiyan's):** HunterLeadSource.java, LeadImportService.java, LeadIngestionController.java,
+  src/test/** (HunterLeadSourceTest, LeadImportService / LeadIngestionController tests as needed); shared:
+  scripts/d5-contract.txt, docs/DESIGN_TRACEABILITY.md.
+- **Problem:** I-009 must be in before the presentation, and the files are Sufiyan's.
+- **Proposal:** Ismail edits exactly these files for I-009 on `bl/hunter-skip-known`, and Sufiyan reviews the PR.
+  All three checks must pass. One live Hunter run only (at most 10 credits).
+- **Diagram impact:** as I-009.
+- **Agreed by:** Ismail (2026-11-30)
+- **Resolution:** waiting for Sufiyan.
+- **Follow-up (2026-11-30, Ismail):** **Agreed by:** Ismail (2026-11-30), Sufiyan (2026-11-30 - approval given to
+  Ismail, recorded by Ismail; GitHub confirmation to follow). Status → AGREED.
+
 ---
 
 ## §B — Sufiyan's entries

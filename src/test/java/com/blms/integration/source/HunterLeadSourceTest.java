@@ -104,7 +104,7 @@ class HunterLeadSourceTest {
         assertEquals("key-123", discoverKey.get());                  // header, not URL
         assertNull(discoverQuery.get());
         assertTrue(discoverBody.get().contains("\"include\":[\"Fintech\"]"));
-        assertTrue(discoverBody.get().contains("\"limit\":10"));
+        assertTrue(discoverBody.get().contains("\"limit\":100"));    // I-009: all of page 1 (free)
         assertEquals(3, searchHits.get());
         assertEquals("domain=acme.example&limit=1&type=personal", searchQueries.get(0));
         searchQueries.forEach(q -> assertFalse(q.contains("key-123")));
@@ -140,6 +140,25 @@ class HunterLeadSourceTest {
         String url2 = serve(200, discover(twelve), 200, Map.of());
         assertEquals(10, new HunterLeadSource("key", url2, icp).fetchLeads().size());
         assertEquals(10, searchHits.get());                          // credit cap: 10 per run
+    }
+
+    @Test
+    void companiesAlreadyInTheCrmAreSkippedBeforeSpendingACredit() throws IOException {   // I-009
+        String[] fifteen = new String[15];
+        for (int i = 0; i < 15; i++) {
+            fifteen[i] = "C" + i + ".example";
+        }
+        String url = serve(200, discover(fifteen), 200, Map.of());
+        List<String> asked = new CopyOnWriteArrayList<>();
+        List<LeadData> rows = new HunterLeadSource("key", url, icp, domain -> {
+            asked.add(domain);
+            return Integer.parseInt(domain.substring(1, domain.indexOf('.'))) < 12;   // c0..c11 are in the CRM
+        }).fetchLeads();
+
+        assertEquals("c0.example", asked.get(0));                    // domains are compared in lower case
+        assertEquals(3, rows.size());                                // only c12, c13, c14 are new
+        assertEquals(3, searchHits.get());                           // no credit spent on known companies
+        assertEquals("domain=C12.example&limit=1&type=personal", searchQueries.get(0));
     }
 
     @Test

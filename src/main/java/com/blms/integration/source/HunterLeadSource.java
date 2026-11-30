@@ -20,6 +20,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.function.Predicate;
 
 /**
  * HunterLeadSource realizes LeadSource (UC05), +icp 1 IdealCustomerProfile. Added by CONFLICTS.md I-004 as a
@@ -31,27 +33,42 @@ import java.util.List;
  * {@code GET /v2/domain-search} per company returns a person with email, name, position and phone (1 credit per
  * email found). A run is capped at MAX_COMPANIES x CONTACTS_PER_COMPANY = 10 credits (free plan: 50 a month).
  * One contact per company because duplicates are detected by email domain (gap G11).
+ * I-009: Hunter's free plan returns only page 1 of /discover, so the same companies always come first. We ask for
+ * DISCOVER_LIMIT = 100 companies (free) and skip those already in the CRM ({@code knownDomain}) BEFORE spending a
+ * credit, so every run looks up the next new companies.
  */
 public class HunterLeadSource implements LeadSource {
 
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(20);
     private static final long RETRY_PAUSE_SECONDS = 2;
+    private static final int DISCOVER_LIMIT = 100;
     private static final int MAX_COMPANIES = 10;
     private static final int CONTACTS_PER_COMPANY = 1;
 
     private final String apiKey;
     private final String endpoint;
     private final IdealCustomerProfile icp;
+    /** I-009: true when a company domain is already in the CRM (LeadImportService.isKnownDomain); no credit spent. */
+    private final Predicate<String> knownDomain;
 
     public HunterLeadSource(String apiKey, IdealCustomerProfile icp) {
-        this(apiKey, "https://api.hunter.io/v2", icp);
+        this(apiKey, icp, domain -> false);
+    }
+
+    public HunterLeadSource(String apiKey, IdealCustomerProfile icp, Predicate<String> knownDomain) {
+        this(apiKey, "https://api.hunter.io/v2", icp, knownDomain);
     }
 
     public HunterLeadSource(String apiKey, String endpoint, IdealCustomerProfile icp) {
+        this(apiKey, endpoint, icp, domain -> false);
+    }
+
+    public HunterLeadSource(String apiKey, String endpoint, IdealCustomerProfile icp, Predicate<String> knownDomain) {
         this.apiKey = apiKey;
         this.endpoint = endpoint.endsWith("/") ? endpoint.substring(0, endpoint.length() - 1) : endpoint;
         this.icp = icp;
+        this.knownDomain = knownDomain == null ? domain -> false : knownDomain;
     }
 
     /**
@@ -75,18 +92,18 @@ public class HunterLeadSource implements LeadSource {
         keywords.add("include", include);
         keywords.addProperty("match", "any");
         filters.add("keywords", keywords);
-        filters.addProperty("limit", MAX_COMPANIES);
+        filters.addProperty("limit", DISCOVER_LIMIT);                           // I-009: page 1 holds up to 100
         JsonObject found = call(http, HttpRequest.newBuilder(URI.create(endpoint + "/discover"))
                 .POST(HttpRequest.BodyPublishers.ofString(filters.toString())));   // SD05 steps 13-14
 
         List<LeadData> rows = new ArrayList<>();
         for (JsonObject company : objects(found, "data")) {                     // SD05 step 15
-            if (rows.size() == MAX_COMPANIES) {
+            if (rows.size() == MAX_COMPANIES) {                                 // credit cap: 10 lookups per run
                 break;
             }
             String domain = text(company, "domain");
-            if (domain == null) {
-                continue;
+            if (domain == null || knownDomain.test(domain.toLowerCase(Locale.ROOT))) {
+                continue;                                                       // I-009: in the CRM - no credit
             }
             String query = "domain=" + URLEncoder.encode(domain, StandardCharsets.UTF_8)
                     + "&limit=" + CONTACTS_PER_COMPANY + "&type=personal";

@@ -28,7 +28,7 @@ controller.LeadIngestionController [class] : selectCsvFile, confirmMappingAndImp
 controller.OutreachController [class] : generateDrafts, openDraft, approveRevisedDraft, sendApprovedEmails, !gap:G1 getLastResultCount, !gap:G1 getLastFailureCount
 controller.ExportController [class] : openExportOptions, requestExport, chooseDestination
 service.BackgroundTaskRunner [class] : submit, !gap:G1 onComplete, !infra shutdown
-service.LeadImportService [class] : importFrom
+service.LeadImportService [class] : importFrom, !I-009 isKnownDomain
 service.DraftGenerationService [class] : generate, !gap:G1 getLastFailures
 service.OutreachDispatcher [class] : dispatch
 integration.source.LeadSource [interface] : fetchLeads
@@ -100,7 +100,7 @@ domain.state.ClosedLostState [extends PipelineState] : getStatus, canMoveTo
 =fields service.OutreachDispatcher : sender
 =fields integration.source.CsvLeadSource : file columnMap
 =fields integration.source.B2BApiLeadSource : apiKey endpoint icp
-=fields integration.source.HunterLeadSource : apiKey endpoint icp
+=fields integration.source.HunterLeadSource : apiKey endpoint icp | knownDomain(I-009)
 =fields integration.llm.OpenAiLlmClient : apiKey
 =fields integration.llm.GeminiLlmClient : apiKey models | endpoint(I-006) timeout(I-006) current(I-006)
 =fields integration.mail.JakartaMailSender : smtp

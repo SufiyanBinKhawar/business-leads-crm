@@ -12,6 +12,8 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** SD04/SD05: one algorithm, any LeadSource (Polymorphism). Uses a fake repository - no database. */
 class LeadImportServiceTest {
@@ -54,5 +56,14 @@ class LeadImportServiceTest {
         assertEquals(2, s.duplicates());
         assertEquals(1, s.invalid());
         assertEquals(List.of(100L), s.importedLeadIds());
+    }
+
+    @Test
+    void isKnownDomainReusesTheDuplicateCheck() {                 // CONFLICTS.md I-009
+        LeadImportService service = new LeadImportService(new FakeLeadRepository(), () -> null);
+        assertTrue(service.isKnownDomain("existing.example"));
+        assertFalse(service.isKnownDomain("new.example"));
+        assertFalse(service.isKnownDomain(" "));
+        assertFalse(service.isKnownDomain("not a domain"));
     }
 }

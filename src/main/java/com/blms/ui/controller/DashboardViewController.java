@@ -75,8 +75,12 @@ public class DashboardViewController {
                 discoveryProgress.setVisible(false);
                 runDiscoveryButton.setDisable(false);
                 ImportSummary s = leadIngestionController.getLastImportSummary();
+                String hint = s.imported() > 0 ? ""                 // I-009: say what to do when nothing is new
+                        : "\n\nNo new companies this time: the ones found for your target industry are already in "
+                        + "the CRM or have no contact data. Change the target industry in Workspace Settings to "
+                        + "discover new companies.";
                 AlertHelper.info("API Discovery completed", s.imported() + " new lead(s) saved, " + s.duplicates()
-                        + " already in the CRM, " + s.invalid() + " skipped (missing contact data).");
+                        + " already in the CRM, " + s.invalid() + " skipped (missing contact data)." + hint);
                 refreshMetrics();
             }, error -> {
                 discoveryProgress.setVisible(false);
