@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Leads — Graphite Night</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#F2A44B}a:hover{color:#F7C080}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; box-sizing: border-box; display: flex; font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif; color: #ECEEF1; background: #0E0F12; overflow: hidden">
+
+  <nav aria-label="Main" style="width: 76px; flex-shrink: 0; background: #121418; border-right: 1px solid #22252C; display: flex; flex-direction: column; align-items: center; padding: 20px 0; gap: 6px; box-sizing: border-box">
+    <div style="width: 40px; height: 40px; border-radius: 12px; background: {{accent}}; color: #1A1206; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; margin-bottom: 22px">BL</div>
+    <sc-for list="{{nav}}" as="item" hint-placeholder-count="5">
+      <a href="#" aria-label="{{item.label}}" title="{{item.label}}" style="{{item.style}}">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{item.d}}"></path></svg>
+      </a>
+    </sc-for>
+    <div style="flex-grow: 1"></div>
+    <button aria-label="Log out" style="width: 44px; height: 44px; border-radius: 12px; border: none; background: transparent; color: #A3A9B4; display: flex; align-items: center; justify-content: center; cursor: pointer">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"></path></svg>
+    </button>
+    <div style="width: 36px; height: 36px; border-radius: 50%; background: #2A2E36; color: #ECEEF1; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">AD</div>
+  </nav>
+
+  <main style="flex-grow: 1; display: flex; flex-direction: column; min-width: 0">
+    <header style="height: 72px; flex-shrink: 0; display: flex; align-items: center; gap: 16px; padding: 0 28px; border-bottom: 1px solid #22252C">
+      <h1 style="margin: 0; font-size: 20px; font-weight: 600">Leads</h1>
+      <span style="font-size: 13px; color: #A3A9B4; background: #1B1E24; border: 1px solid #2A2E36; padding: 4px 10px; border-radius: 999px">6 active · 0 archived</span>
+      <div style="flex-grow: 1"></div>
+      <label style="display: flex; align-items: center; gap: 8px; background: #16181D; border: 1px solid #2A2E36; border-radius: 10px; padding: 0 14px; height: 44px; width: 300px; box-sizing: border-box; color: #A3A9B4">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-4-4"></path></svg>
+        <input placeholder="Search leads" style="border: none; outline: none; font: inherit; font-size: 14px; flex-grow: 1; background: transparent; color: #ECEEF1">
+      </label>
+      <button style="height: 44px; padding: 0 18px; border-radius: 10px; border: none; background: {{accent}}; font: inherit; font-size: 14px; font-weight: 600; color: #1A1206; cursor: pointer; display: flex; align-items: center; gap: 8px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add lead</button>
+    </header>
+
+    <div style="flex-grow: 1; display: flex; min-height: 0">
+      <section aria-label="Leads table" style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; padding: 20px 28px; gap: 16px">
+        <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px">
+          <sc-for list="{{stages}}" as="s" hint-placeholder-count="5">
+            <button style="{{s.style}}">
+              <span style="font-size: 12px; color: #A3A9B4; font-weight: 500">{{s.label}}</span>
+              <span style="font-size: 22px; font-weight: 600; color: #ECEEF1">{{s.count}}</span>
+            </button>
+          </sc-for>
+        </div>
+        <div style="background: #16181D; border: 1px solid #22252C; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; flex-grow: 1; min-height: 0">
+          <div style="display: grid; grid-template-columns: 44px 2.2fr 1.8fr 1fr 1.2fr; padding: 0 18px; height: 40px; align-items: center; color: #A3A9B4; font-size: 12px; font-weight: 500; border-bottom: 1px solid #22252C">
+            <span></span><span>Company</span><span>Contact</span><span>Industry</span><span>Stage</span>
+          </div>
+          <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+            <div style="{{r.rowStyle}}">
+              <input type="checkbox" aria-label="Select {{r.company}}" checked="{{r.selected}}" style="width: 16px; height: 16px; accent-color: #F2A44B">
+              <div style="display: flex; flex-direction: column; min-width: 0">
+                <span style="font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.company}}</span>
+                <span style="font-size: 12px; color: #A3A9B4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.email}}</span>
+              </div>
+              <span style="font-size: 14px; color: #D3D7DD">{{r.contact}}</span>
+              <span style="font-size: 14px; color: #D3D7DD">{{r.industry}}</span>
+              <span style="{{r.chip}}">{{r.stage}}</span>
+            </div>
+          </sc-for>
+          <div style="flex-grow: 1"></div>
+          <div style="display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-top: 1px solid #22252C; background: #131519">
+            <span style="font-size: 13px; color: #A3A9B4; flex-grow: 1">2 selected</span>
+            <button style="height: 40px; padding: 0 14px; border-radius: 9px; border: 1px solid #2E323A; background: #1B1E24; color: #ECEEF1; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Edit</button>
+            <button style="height: 40px; padding: 0 14px; border-radius: 9px; border: 1px solid #2E323A; background: #1B1E24; color: #ECEEF1; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Generate drafts</button>
+            <button style="height: 40px; padding: 0 14px; border-radius: 9px; border: none; background: {{accent}}; color: #1A1206; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Send emails</button>
+          </div>
+        </div>
+      </section>
+
+      <aside aria-label="Lead preview" style="width: 360px; flex-shrink: 0; border-left: 1px solid #22252C; background: #121418; padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 12px; color: #A3A9B4; font-weight: 500">LEAD PREVIEW</span>
+          <h2 style="margin: 0; font-size: 22px; font-weight: 600">Acme Robotics</h2>
+          <span style="font-size: 14px; color: #D3D7DD">Sara Malik · CTO</span>
+          <span style="font-size: 13px; color: #A3A9B4">sara.malik@acmerobotics.example · +92-300-1111111</span>
+        </div>
+        <div style="display: flex; gap: 6px">
+          <span style="flex-grow: 1; height: 6px; border-radius: 3px; background: #7E8695"></span>
+          <span style="flex-grow: 1; height: 6px; border-radius: 3px; background: #8FB4FF"></span>
+          <span style="flex-grow: 1; height: 6px; border-radius: 3px; background: #2A2E36"></span>
+          <span style="flex-grow: 1; height: 6px; border-radius: 3px; background: #2A2E36"></span>
+        </div>
+        <span style="font-size: 13px; color: #D3D7DD; margin-top: -10px">Stage: <span style="color: #8FB4FF; font-weight: 600">Qualified</span> — next: Contacted</span>
+        <div style="background: #16181D; border: 1px solid #22252C; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 12px; color: #A3A9B4; font-weight: 500">EMAIL DRAFT</span>
+          <span style="font-size: 14px; font-weight: 600">Quick idea for your team</span>
+          <span style="font-size: 13px; color: #A3A9B4; line-height: 1.5">Hi Sara, I came across Acme Robotics and believe our custom software services could help your team…</span>
+          <div style="display: flex; gap: 8px; margin-top: 6px">
+            <button style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #2E323A; background: #1B1E24; color: #ECEEF1; font: inherit; font-size: 13px; font-weight: 600">Review</button>
+            <span style="align-self: center; font-size: 12px; color: #F2B866; font-weight: 600">Draft · not approved</span>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <span style="font-size: 12px; color: #A3A9B4; font-weight: 500">TIMELINE</span>
+          <div style="display: flex; gap: 12px">
+            <span style="width: 8px; height: 8px; border-radius: 50%; background: {{accent}}; margin-top: 6px; flex-shrink: 0"></span>
+            <div style="display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 13px; color: #ECEEF1">Phone call: wants a demo next week</span>
+              <span style="font-size: 12px; color: #A3A9B4">rep · 26 Nov, 14:03</span>
+            </div>
+          </div>
+          <div style="display: flex; gap: 12px">
+            <span style="width: 8px; height: 8px; border-radius: 50%; background: #4A505B; margin-top: 6px; flex-shrink: 0"></span>
+            <div style="display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 13px; color: #ECEEF1">Imported from leads_sample.csv</span>
+              <span style="font-size: 12px; color: #A3A9B4">admin · 26 Nov, 13:52</span>
+            </div>
+          </div>
+        </div>
+        <div style="flex-grow: 1"></div>
+        <button style="height: 44px; border-radius: 10px; border: 1px solid #2E323A; background: #1B1E24; color: #ECEEF1; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Open full profile</button>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#F2A44B","options":["#F2A44B","#6FD3AE","#8FB4FF"]},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#F2A44B';
+    const navBase = 'width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; text-decoration: none;';
+    const nav = [
+      { label: 'Dashboard', d: 'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z' },
+      { label: 'Leads', d: 'M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6M22 19v-1a4 4 0 0 0-3-3.87M16 4.13a3 3 0 0 1 0 5.74', active: true },
+      { label: 'Import CSV', d: 'M12 3v12M7 10l5 5 5-5M4 19h16' },
+      { label: 'Export', d: 'M12 15V3M7 8l5-5 5 5M4 19h16' },
+      { label: 'Workspace settings', d: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4' }
+    ].map(n => ({ ...n, style: navBase + (n.active ? ' background: #23262E; color: ' + accent + ';' : ' color: #A3A9B4;') }));
+    const stages = [['Discovered', 3], ['Qualified', 2], ['Contacted', 1], ['Closed won', 0], ['Closed lost', 0]].map(([label, count], i) => ({
+      label, count,
+      style: 'display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px 14px; border-radius: 12px; font: inherit; cursor: pointer; text-align: left;' +
+        (i === 1 ? ' background: #1B2335; border: 1px solid #34466E;' : ' background: #16181D; border: 1px solid #22252C;')
+    }));
+    const chip = {
+      Discovered: 'background: #262A32; color: #C9CED6;',
+      Qualified: 'background: #1C2B4A; color: #8FB4FF;',
+      Contacted: 'background: #3A2A12; color: #F2B866;'
+    };
+    const data = [
+      ['Acme Robotics', 'Sara Malik', 'sara.malik@acmerobotics.example', 'Tech', 'Qualified', true, true],
+      ['Blue Lake Foods, Ltd', 'Omar Farooq', 'omar@bluelake.example', 'Food', 'Qualified', true, false],
+      ['Vertex Labs', 'Ayesha Raza', 'ayesha@vertexlabs.example', 'Tech', 'Contacted', false, false],
+      ['Nimbus Cloud', 'Hina Shah', 'hina.shah@nimbus.example', 'Tech', 'Discovered', false, false],
+      ['Orbit Analytics', 'Bilal Khan', 'bilal@orbit.example', 'Tech', 'Discovered', false, false],
+      ['Zen Analytics', 'Ali Raza', 'ali@zen.example', '—', 'Discovered', false, false]
+    ];
+    const rows = data.map(([company, contact, email, industry, stage, selected, focused]) => ({
+      company, contact, email, industry, stage, selected,
+      chip: 'justify-self: start; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; ' + chip[stage],
+      rowStyle: 'display: grid; grid-template-columns: 44px 2.2fr 1.8fr 1fr 1.2fr; padding: 0 18px; height: 62px; align-items: center; border-bottom: 1px solid #1E2127;' +
+        (focused ? ' background: #1E2230; box-shadow: inset 0 0 0 1px #34466E;' : selected ? ' background: #1A1D24;' : '')
+    }));
+    return { accent, nav, stages, rows };
+  }
+}
+</script>
+</body>
+</html>

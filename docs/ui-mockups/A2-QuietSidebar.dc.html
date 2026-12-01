@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Leads — A2 quiet sidebar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F7B5F}a:hover{color:#0B5E48}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; box-sizing: border-box; display: flex; font-family: Inter, 'Segoe UI', sans-serif; color: #12151C; background: #DCE8E0; overflow: hidden">
+
+  <nav aria-label="Main" style="width: 224px; flex-shrink: 0; display: flex; flex-direction: column; padding: 28px 14px 20px 20px; box-sizing: border-box; gap: 2px">
+    <div style="display: flex; flex-direction: column; gap: 2px; padding: 0 10px 28px 10px">
+      <span style="font-weight: 700; font-size: 16px; letter-spacing: -0.02em">Business Leads<span style="color: {{accent}}">.</span></span>
+      <span style="color: #3E5A4E; font-size: 12px">Demo Company</span>
+    </div>
+    <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+      <span style="color: #3E5A4E; font-size: 12px; font-weight: 600; padding: 14px 10px 6px 10px">{{g.title}}</span>
+      <sc-for list="{{g.items}}" as="item" hint-placeholder-count="2">
+        <a href="#" style="{{item.style}}">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{item.d}}"></path></svg>
+          <span style="flex-grow: 1">{{item.label}}</span>
+          <span style="{{item.countStyle}}">{{item.count}}</span>
+        </a>
+      </sc-for>
+    </sc-for>
+    <div style="flex-grow: 1"></div>
+    <button style="display: flex; align-items: center; gap: 10px; padding: 10px; border: none; border-radius: 10px; background: transparent; font: inherit; cursor: pointer; text-align: left; color: #12151C">
+      <span style="width: 30px; height: 30px; border-radius: 50%; background: #0F3D32; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700">AD</span>
+      <span style="display: flex; flex-direction: column; flex-grow: 1">
+        <span style="font-size: 13px; font-weight: 600">admin</span>
+        <span style="font-size: 12px; color: #3E5A4E">Administrator</span>
+      </span>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"></path></svg>
+    </button>
+  </nav>
+
+  <main style="flex-grow: 1; display: flex; flex-direction: column; margin: 12px 12px 12px 0; padding: 28px 36px; box-sizing: border-box; gap: 22px; min-width: 0; background: #FFFFFF; border-radius: 16px; border: 1px solid #E3E5DF">
+    <header style="display: flex; align-items: flex-end; justify-content: space-between; gap: 24px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em">Leads</h1>
+        <p style="margin: 0; color: #5B6270; font-size: 14px">Every prospect in the pipeline, from discovery to closed deals.</p>
+      </div>
+      <div style="display: flex; gap: 12px; align-items: center">
+        <label style="display: flex; align-items: center; gap: 8px; background: #F4F5F2; border-radius: 10px; padding: 0 14px; height: 44px; width: 260px; box-sizing: border-box; color: #5B6270">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-4-4"></path></svg>
+          <input placeholder="Search leads" style="border: none; outline: none; font: inherit; font-size: 14px; flex-grow: 1; background: transparent; color: #12151C">
+        </label>
+        <button style="height: 44px; padding: 0 18px; border-radius: 10px; border: none; background: {{accent}}; font: inherit; font-size: 14px; font-weight: 600; color: #FFFFFF; cursor: pointer; display: flex; align-items: center; gap: 8px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add lead</button>
+      </div>
+    </header>
+
+    <section aria-label="Pipeline" style="display: flex; flex-direction: column; gap: 14px; padding-bottom: 6px">
+      <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px">
+        <sc-for list="{{stages}}" as="s" hint-placeholder-count="5">
+          <div style="{{s.cell}}">
+            <span style="color: #3A404C; font-size: 13px; font-weight: 600">{{s.label}}</span>
+            <span style="{{s.countStyle}}">{{s.count}}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="display: flex; height: 6px; border-radius: 3px; overflow: hidden; gap: 3px">
+        <div style="flex-grow: 3; background: #9AA3B2"></div>
+        <div style="flex-grow: 2; background: #3D6BD6"></div>
+        <div style="flex-grow: 1; background: #D99A2B"></div>
+        <div style="flex-grow: 0.15; background: #E3E5DF"></div>
+      </div>
+    </section>
+
+    <section aria-label="Leads table" style="display: flex; flex-direction: column; flex-grow: 1; min-height: 0">
+      <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 14px; gap: 16px">
+        <div style="display: flex; gap: 6px; background: #F4F5F2; padding: 4px; border-radius: 10px">
+          <button style="border: none; background: #FFFFFF; box-shadow: 0 1px 2px rgba(18,21,28,0.12); border-radius: 7px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 600; color: #12151C">All · 6</button>
+          <button style="border: none; background: transparent; border-radius: 7px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 500; color: #4A5160">Discovered · 3</button>
+          <button style="border: none; background: transparent; border-radius: 7px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 500; color: #4A5160">Qualified · 2</button>
+          <button style="border: none; background: transparent; border-radius: 7px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 500; color: #4A5160">Contacted · 1</button>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center">
+          <span style="font-size: 13px; color: #4A5160">2 selected</span>
+          <button style="height: 38px; padding: 0 14px; border-radius: 9px; border: 1px solid #DDE0DA; background: #FFFFFF; font: inherit; font-size: 13px; font-weight: 600; color: #12151C; cursor: pointer">Generate drafts</button>
+          <button style="height: 38px; padding: 0 14px; border-radius: 9px; border: none; background: #0F3D32; font: inherit; font-size: 13px; font-weight: 600; color: #FFFFFF; cursor: pointer">Send emails</button>
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: 48px 2.2fr 2fr 2.4fr 1fr 1.2fr 1fr; padding: 0 12px; height: 40px; align-items: center; color: #5B6270; font-size: 12px; font-weight: 500; border-bottom: 1px solid #ECEEE9">
+        <span></span><span>Company</span><span>Contact</span><span>Email</span><span>Industry</span><span>Stage</span><span>Created</span>
+      </div>
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+        <div style="{{r.rowStyle}}">
+          <input type="checkbox" aria-label="Select {{r.company}}" checked="{{r.selected}}" style="width: 16px; height: 16px; accent-color: #0F7B5F">
+          <div style="display: flex; align-items: center; gap: 12px; min-width: 0">
+            <div style="{{r.avatar}}">{{r.initials}}</div>
+            <span style="font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.company}}</span>
+          </div>
+          <div style="display: flex; flex-direction: column; min-width: 0">
+            <span style="font-size: 14px; font-weight: 500">{{r.contact}}</span>
+            <span style="font-size: 12px; color: #5B6270">{{r.role}}</span>
+          </div>
+          <span style="font-size: 13px; color: #3A404C; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.email}}</span>
+          <span style="font-size: 13px; color: #3A404C">{{r.industry}}</span>
+          <span style="{{r.chip}}">{{r.stage}}</span>
+          <span style="font-size: 13px; color: #5B6270">{{r.created}}</span>
+        </div>
+      </sc-for>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#0F7B5F","options":["#0F7B5F","#2B5BD7","#B4532A"]},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#0F7B5F';
+    const base = 'display: flex; align-items: center; gap: 10px; padding: 0 10px; height: 38px; border-radius: 9px; text-decoration: none; font-size: 14px;';
+    const item = (label, d, count, active) => ({ label, d, count,
+      countStyle: count ? 'font-size: 12px; font-weight: 700; color: #FFFFFF; background: #0F7B5F; border-radius: 999px; padding: 1px 8px;' : 'display: none;',
+      style: base + (active ? ' background: #FFFFFF; color: #12151C; font-weight: 600; box-shadow: 0 1px 2px rgba(18,21,28,0.10), 0 0 0 1px #E3E5DF;' : ' color: #22352D; font-weight: 500;') });
+    const groups = [
+      { title: 'Pipeline', items: [
+        item('Dashboard', 'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z', '', false),
+        item('Leads', 'M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6M22 19v-1a4 4 0 0 0-3-3.87M16 4.13a3 3 0 0 1 0 5.74', '6', true) ] },
+      { title: 'Data', items: [
+        item('Import CSV', 'M12 3v12M7 10l5 5 5-5M4 19h16', '', false),
+        item('Export', 'M12 15V3M7 8l5-5 5 5M4 19h16', '', false) ] },
+      { title: 'Admin', items: [
+        item('Workspace settings', 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', '', false) ] }
+    ];
+    const stages = [['Discovered', 3], ['Qualified', 2], ['Contacted', 1], ['Closed won', 0], ['Closed lost', 0]].map(([label, count], i) => ({ label, count,
+      cell: 'display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 12px; background: ' + ['#E9EDF2', '#E2EBFB', '#FAEDD5', '#DDF1E6', '#F9E3E3'][i] + ';', countStyle: 'font-size: 26px; font-weight: 700; letter-spacing: -0.02em; color: ' + ['#3D4452', '#1F4FB8', '#7A4F00', '#0B6B4F', '#9E2A2A'][i] + ';' }));
+    const chip = { Discovered: 'background: #EEF0F3; color: #3D4452;', Qualified: 'background: #E6EEFB; color: #1F4FB8;', Contacted: 'background: #FBF0DC; color: #7A4F00;' };
+    const tint = ['#E3F4EC|#0B6B4F', '#E6EEFB|#1F4FB8', '#FBF0DC|#7A4F00', '#F1E8FA|#6A3BA0', '#FBE8E8|#9E2A2A', '#EEF0F3|#3D4452'];
+    const data = [
+      ['Acme Robotics', 'Sara Malik', 'CTO', 'sara.malik@acmerobotics.example', 'Tech', 'Qualified', '26 Nov', true],
+      ['Blue Lake Foods, Ltd', 'Omar Farooq', 'Procurement Head', 'omar@bluelake.example', 'Food', 'Qualified', '26 Nov', true],
+      ['Vertex Labs', 'Ayesha Raza', 'CTO', 'ayesha@vertexlabs.example', 'Tech', 'Contacted', '26 Nov', false],
+      ['Nimbus Cloud', 'Hina Shah', 'VP Engineering', 'hina.shah@nimbus.example', 'Tech', 'Discovered', '26 Nov', false],
+      ['Orbit Analytics', 'Bilal Khan', 'Head of Ops', 'bilal@orbit.example', 'Tech', 'Discovered', '26 Nov', false],
+      ['Zen Analytics', 'Ali Raza', 'COO', 'ali@zen.example', '—', 'Discovered', '25 Nov', false]
+    ];
+    const rows = data.map(([company, contact, role, email, industry, stage, created, selected], i) => {
+      const [bg, fg] = tint[i].split('|');
+      return { company, contact, role, email, industry, stage, created, selected,
+        initials: company.split(' ').map(w => w[0]).slice(0, 2).join(''),
+        avatar: 'width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; background: ' + bg + '; color: ' + fg + ';',
+        chip: 'justify-self: start; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; ' + chip[stage],
+        rowStyle: 'display: grid; grid-template-columns: 48px 2.2fr 2fr 2.4fr 1fr 1.2fr 1fr; padding: 0 12px; height: 58px; align-items: center; border-bottom: 1px solid #F0F1EC; border-radius: 8px;' + (selected ? ' background: #E0F1E8;' : '') };
+    });
+    return { accent, groups, stages, rows };
+  }
+}
+</script>
+</body>
+</html>
