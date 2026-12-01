@@ -359,6 +359,24 @@ Other fixed decisions (from the deliverables, not gaps):
 - **Follow-up (2026-11-30, Ismail):** **Agreed by:** Ismail (2026-11-30), Sufiyan (2026-11-30 - approval given to
   Ismail, recorded by Ismail; GitHub confirmation to follow). Status → AGREED.
 
+### I-011 · OWNERSHIP-EXCEPTION · Status: OPEN
+- **Date:** 2026-12-01
+- **Raised by:** Ismail
+- **Files (shared, `docs/**`):** new `docs/25I-0579_25I-0557_G_Final_Report.pdf`.
+- **Problem:** the final project report (rubric: Documentation 10) should live in the repository with the code.
+- **Proposal:** add the report PDF, written in the instructor's template (1 Introduction, 2 Overall Description,
+  3 Other Nonfunctional Requirements, 4 Domain Model, 5 System Sequence Diagram, 6 Sequence Diagram, 7 Class
+  Diagram) plus appendices (implementation, UI screenshots, testing, design decisions and work division). The
+  diagrams are the submitted D2, D4 and D5 figures, unchanged. The repository is public, so in the screenshots the
+  names and email addresses of real people found through Hunter are blurred, and the SMTP username is a
+  placeholder. No code, contract or diagram changes.
+- **Diagram impact:** none.
+- **Agreed by:** Ismail (2026-12-01)
+- **Resolution:** waiting for Sufiyan.
+- **Follow-up (2026-12-01, Ismail):** **Agreed by:** Ismail (2026-12-01), Sufiyan (2026-12-01 - approval given to
+  Ismail, recorded by Ismail; GitHub confirmation on the PR to follow). Status → AGREED.
+- **Resolution (2026-12-01, Ismail):** report added on `docs/final-report`. Status → DONE.
+
 ---
 
 ## §B — Sufiyan's entries
